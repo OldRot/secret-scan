@@ -1,0 +1,38 @@
+name: "Secret Scan"
+description: "Scan repository for leaked secrets and credentials (offline Rust single binary)."
+author: "secret-scan"
+
+branding:
+  icon: "shield"
+  color: "red"
+
+inputs:
+  path:
+    description: "Path to scan (default: .)"
+    required: false
+    default: "."
+  git-history:
+    description: "Also scan git history (git log -p --all)"
+    required: false
+    default: "true"
+  json:
+    description: "Emit JSON output"
+    required: false
+    default: "false"
+  fail-on-findings:
+    description: "Fail the step if secrets are found"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run secret-scan
+      shell: bash
+      run: |
+        chmod +x "${{ github.action_path }}/entrypoint.sh"
+        "${{ github.action_path }}/entrypoint.sh" \
+          "${{ inputs.path }}" \
+          "${{ inputs.git-history }}" \
+          "${{ inputs.json }}" \
+          "${{ inputs.fail-on-findings }}"

@@ -1,0 +1,122 @@
+# Usage
+
+secret-scan is a fast, single-binary secret/credential scanner for codebases and git history.
+
+## Installation
+
+Build from source:
+
+```bash
+cargo build --release
+# binary: target/release/secret-scan (or .exe on Windows)
+```
+
+Install to cargo bin:
+
+```bash
+cargo install --path .
+```
+
+## Basic usage
+
+```bash
+secret-scan [PATH] [--json] [--git-history]
+```
+
+- `PATH` defaults to the current directory.
+- `--json` outputs machine-readable JSON.
+- `--git-history` also scans `git log -p --all`.
+- `-h` / `--help` prints help.
+
+### Examples
+
+Scan current directory:
+
+```bash
+secret-scan .
+```
+
+Scan a specific folder with JSON output:
+
+```bash
+secret-scan ./src --json
+```
+
+Scan including git history:
+
+```bash
+secret-scan . --git-history
+```
+
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| 0    | No secrets found (clean). |
+| 1    | Secrets found. |
+| 2    | Error (e.g. path not found, scan failure). |
+
+## CI examples
+
+### GitHub Actions
+
+```yaml
+name: secret-scan
+on: [push, pull_request]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - run: ./target/release/secret-scan . --git-history
+```
+
+### Pre-commit
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: secret-scan
+        name: secret-scan
+        entry: secret-scan
+        language: system
+        types: [text]
+        pass_filenames: false
+        args: ["."]
+```
+
+### GitLab CI
+
+```yaml
+secret_scan:
+  image: rust:latest
+  script:
+    - cargo build --release
+    - ./target/release/secret-scan . --git-history
+```
+
+## Detected rules
+
+- AWS access keys (`AKIA...`)
+- GitHub personal access tokens (`ghp_...`)
+- OpenAI-style keys (`sk-...`)
+- Private key headers
+- Keyword assignments (`password`, `secret`, `api_key`, `access_token`, ...)
+
+## JSON output format
+
+```json
+[
+  {"file":"src/main.rs","line":42,"rule":"aws-access-key","snippet":"..."}
+]
+```
+
+## Notes
+
+- Skips `.git`, `target`, `node_modules`, and binary files.
+- Offline-friendly; no network access required.

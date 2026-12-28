@@ -1,0 +1,15 @@
+[package]
+name = "secret-scan"
+version = "0.2.0"
+edition = "2024"
+description = "Fast Rust secret/credential scanner for codebases and git history"
+license = "MIT"
+repository = "https://github.com/example/secret-scan"
+keywords = ["security", "secrets", "scanner", "git", "ci"]
+categories = ["command-line-utilities", "development-tools"]
+
+[dependencies]
+
+[[bench]]
+name = "bench"
+harness = false

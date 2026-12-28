@@ -1,0 +1,10 @@
+repos:
+  - repo: local
+    hooks:
+      - id: secret-scan
+        name: secret-scan
+        entry: secret-scan
+        language: system
+        types: [text]
+        pass_filenames: false
+        args: ["."]
