@@ -16,12 +16,15 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             artifact: secret-scan-linux-x64
+            binary: secret-scan
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: secret-scan-windows-x64
+            binary: secret-scan.exe
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact: secret-scan-macos-x64
+            binary: secret-scan
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -29,28 +32,32 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - run: cargo build --release --target ${{ matrix.target }}
-      - name: Stage artifact
+      - name: Stage package
         shell: bash
         run: |
-          mkdir -p dist
+          set -euo pipefail
+          rm -rf staging
+          mkdir -p staging
+          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" staging/
+          cp README.md LICENSE CHANGELOG.md staging/
+          cd staging
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            cp target/${{ matrix.target }}/release/secret-scan.exe dist/
+            powershell -NoProfile -Command "Compress-Archive -Path * -DestinationPath '../${{ matrix.artifact }}.zip' -Force"
           else
-            cp target/${{ matrix.target }}/release/secret-scan dist/
+            zip -r "../${{ matrix.artifact }}.zip" .
           fi
-          cp README.md LICENSE CHANGELOG.md dist/
-      - name: Upload artifact
+      - name: Upload package
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: dist/
+          path: ${{ matrix.artifact }}.zip
+          if-no-files-found: error
 
   release:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Download artifacts
+      - name: Download packages
         uses: actions/download-artifact@v4
         with:
           path: dist
@@ -58,10 +65,13 @@ jobs:
       - name: Generate checksums
         shell: bash
         run: |
+          set -euo pipefail
           cd dist
-          find . -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt
+          sha256sum secret-scan-*.zip | sort > SHA256SUMS.txt
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/**
+          files: |
+            dist/secret-scan-*.zip
+            dist/SHA256SUMS.txt
           generate_release_notes: true

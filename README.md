@@ -27,7 +27,7 @@ chmod +x secret-scan   # Unix
 ./secret-scan .
 ```
 
-Release assets (v1.3.0): `secret-scan` (Linux/macOS binary), `secret-scan.exe` (Windows), `secret-scan-v1.3.0-windows-x64.zip`, `SHA256SUMS.txt` (plus `README.md`, `LICENSE`, `CHANGELOG.md`).
+Release assets (v1.3.0): `secret-scan-linux-x64.zip`, `secret-scan-macos-x64.zip`, `secret-scan-windows-x64.zip` (each contains the platform binary plus `README.md`, `LICENSE`, `CHANGELOG.md`), and `SHA256SUMS.txt`.
 
 ### Docker
 
