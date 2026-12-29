@@ -1,7 +1,9 @@
 # secret-scan
 
-[![Build](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/OldRot/secret-scan/actions)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/OldRot/secret-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/OldRot/secret-scan/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/OldRot/secret-scan)](https://github.com/OldRot/secret-scan/releases/tag/v1.3.0)
+[![Site](https://img.shields.io/badge/site-GitHub%20Pages-blue)](https://oldrot.github.io/secret-scan/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Rust-based secret/credential scanner for codebases and git history.
 Fast, single-binary, offline-friendly. Designed for CI pipelines.
@@ -24,6 +26,8 @@ Download the prebuilt binary for your platform from the [Releases](https://githu
 chmod +x secret-scan   # Unix
 ./secret-scan .
 ```
+
+Release workflow tarafından üretilir: `secret-scan-linux-x64`, `secret-scan-windows-x64`, `secret-scan-macos-x64` (binary + `SHA256SUMS.txt`).
 
 ### Docker
 
