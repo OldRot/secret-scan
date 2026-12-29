@@ -64,7 +64,7 @@ cargo build --release
 ## Usage
 
 ```bash
-secret-scan [PATH] [--json] [--sarif] [--git-history] [--config <path>]
+secret-scan [PATH] [--json] [--sarif] [--git-history] [--config <path>] [--baseline <file>] [--write-baseline <file>]
 ```
 
 - `PATH` defaults to current directory.
@@ -92,7 +92,7 @@ secret-scan . --sarif > results.sarif
   "version": "2.1.0",
   "runs": [
     {
-      "tool": { "driver": { "name": "secret-scan", "version": "1.1.0" } },
+      "tool": { "driver": { "name": "secret-scan", "version": "1.2.0" } },
       "results": [
         {
           "ruleId": "password",
@@ -141,6 +141,31 @@ cargo bench --bench bench
 ```
 
 The benchmark generates 1000 files (with a few injected secrets) and reports elapsed scan time. See `docs/comparison.md` for methodology and comparison with gitleaks/trufflehog.
+
+## Baseline for existing findings
+
+Teams with legacy findings can adopt CI gating without fixing everything first:
+only NEW secrets fail the build.
+
+1. Generate a baseline once (exit code 0 even if findings exist):
+   ```bash
+   secret-scan . --write-baseline .secret-scan.baseline.json
+   ```
+2. Commit `.secret-scan.baseline.json` to your repository.
+3. CI uses the baseline; only unsuppressed (new) findings are reported:
+   ```bash
+   secret-scan . --baseline .secret-scan.baseline.json
+   ```
+
+Fingerprinting: each finding is fingerprinted with FNV-1a 64-bit over
+`rule + "\\0" + relative_file_path + "\\0" + normalized_snippet` (normalized
+snippet = trimmed line content). The line number is stored as informational
+metadata only and is NOT part of the fingerprint, so inserting lines above a
+finding does not make it "new". If the secret value changes or moves to a
+different file it is treated as new. Rotation is still recommended.
+
+Security caution: the baseline JSON stores snippets which may contain secret
+material. Store it securely and restrict access like source code.
 
 ## License
 

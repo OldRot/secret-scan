@@ -1,4 +1,8 @@
-use secret_scan::{load_config, parse_config, print_findings, print_sarif, scan_git_history, scan_text_with_config, walk_dir_with_config};
+use secret_scan::{
+    load_baseline, load_config, parse_config, print_findings, print_sarif,
+    scan_git_history, scan_text_with_config, suppress_findings, walk_dir_with_config,
+    write_baseline,
+};
 use std::env;
 use std::fs;
 use std::io::Read;
@@ -11,6 +15,8 @@ fn main() {
     let mut sarif = false;
     let mut git_history = false;
     let mut config_path: Option<PathBuf> = None;
+    let mut baseline_path: Option<PathBuf> = None;
+    let mut write_baseline_path: Option<PathBuf> = None;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -23,14 +29,37 @@ fn main() {
                     config_path = Some(PathBuf::from(&args[i]));
                 }
             }
+            "--baseline" => {
+                i += 1;
+                if i < args.len() {
+                    baseline_path = Some(PathBuf::from(&args[i]));
+                }
+            }
+            "--write-baseline" => {
+                i += 1;
+                if i < args.len() {
+                    write_baseline_path = Some(PathBuf::from(&args[i]));
+                }
+            }
             "-h" | "--help" => {
                 println!("secret-scan: detect secrets in code and git history");
-                println!("Usage: secret-scan [PATH] [--json] [--sarif] [--git-history] [--config <path>]");
+                println!("Usage: secret-scan [PATH] [--json] [--sarif] [--git-history] [--config <path>] [--baseline <file>] [--write-baseline <file>]");
                 return;
             }
-            other => { path = PathBuf::from(other); }
+            other => {
+                if other.starts_with("--") {
+                    eprintln!("Unknown flag: {}", other);
+                    std::process::exit(2);
+                }
+                path = PathBuf::from(other);
+            }
         }
         i += 1;
+    }
+
+    if baseline_path.is_some() && write_baseline_path.is_some() {
+        eprintln!("Error: --baseline and --write-baseline cannot be used together.");
+        std::process::exit(2);
     }
 
     let config = if let Some(cp) = &config_path {
@@ -50,7 +79,8 @@ fn main() {
         let mut buf = Vec::new();
         if fs::File::open(&path).and_then(|mut f| f.read_to_end(&mut buf)).is_ok() {
             if let Ok(text) = String::from_utf8(buf) {
-                scan_text_with_config(&text, &path.display().to_string(), &mut findings, &config);
+                let src = path.display().to_string().replace('\\', "/");
+                scan_text_with_config(&text, &src, &mut findings, &config);
             }
         }
     } else {
@@ -58,12 +88,41 @@ fn main() {
         std::process::exit(2);
     }
 
-    if sarif {
-        print_sarif(&findings);
-    } else {
-        print_findings(&findings, json);
+    // write baseline mode
+    if let Some(wb) = &write_baseline_path {
+        if let Err(e) = write_baseline(wb, &findings) {
+            eprintln!("Error: {}", e);
+            std::process::exit(2);
+        }
+        eprintln!("Wrote baseline with {} entries to {}", findings.len(), wb.display());
+        std::process::exit(0);
     }
-    if !findings.is_empty() {
+
+    // baseline suppression
+    let mut suppressed = 0usize;
+    let mut new_findings = findings;
+    if let Some(bp) = &baseline_path {
+        let baseline = match load_baseline(bp) {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("Error: {}", e);
+                std::process::exit(2);
+            }
+        };
+        let (kept, sup) = suppress_findings(&new_findings, &baseline);
+        new_findings = kept;
+        suppressed = sup;
+        if suppressed > 0 {
+            eprintln!("Baseline: {} known findings suppressed", suppressed);
+        }
+    }
+
+    if sarif {
+        print_sarif(&new_findings);
+    } else {
+        print_findings(&new_findings, json);
+    }
+    if !new_findings.is_empty() {
         std::process::exit(1);
     }
 }

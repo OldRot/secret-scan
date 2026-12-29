@@ -20,7 +20,7 @@ cargo install --path .
 ## Basic usage
 
 ```bash
-secret-scan [PATH] [--json] [--sarif] [--git-history] [--config <path>]
+secret-scan [PATH] [--json] [--sarif] [--git-history] [--config <path>] [--baseline <file>] [--write-baseline <file>]
 ```
 
 - `PATH` defaults to the current directory.

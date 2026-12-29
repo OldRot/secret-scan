@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0] - 2026-12-29
+
+### Features
+- Baseline mode: `--write-baseline <file>` writes a baseline JSON of all current findings (exit 0 even if findings exist); `--baseline <file>` suppresses known findings so only new secrets fail the build.
+- FNV-1a 64-bit fingerprints over `rule + "\\0" + relative_file_path + "\\0" + normalized_snippet` (line number is metadata only, not part of fingerprint).
+- Baseline JSON schema v1 with sorted entries; malformed/missing/unknown-version baselines produce clear exit-2 errors.
+- `--baseline` works with `--json`, `--sarif`, `--git-history`, `--config`, file/directory paths; suppressed count printed to stderr; only new findings appear in output.
+
+### Notes
+- If a secret value changes or moves to a different file it is treated as new; rotation still recommended.
+- Baseline JSON stores snippets which may contain secret material; store securely.
+
 ## [1.1.0] - 2026-12-29
 
 ### Detection quality

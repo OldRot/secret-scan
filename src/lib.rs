@@ -358,16 +358,18 @@ pub fn walk_dir_with_config(dir: &Path, findings: &mut Vec<Finding>, config: &Sc
     let config = config.clone();
     let mut handles = Vec::new();
     for chunk in files.chunks(chunk_size) {
-        let chunk = chunk.to_vec();
+        let chunk: Vec<(std::path::PathBuf, String)> = chunk.iter().map(|p| {
+            let rel = p.strip_prefix(dir).unwrap_or(p.as_path());
+            (p.clone(), rel.display().to_string().replace('\\', "/"))
+        }).collect();
         let cfg = config.clone();
         handles.push(std::thread::spawn(move || {
             let mut local = Vec::new();
-            for path in chunk {
+            for (path, src) in chunk {
                 let mut buf = Vec::new();
                 if fs::File::open(&path).and_then(|mut f| f.read_to_end(&mut buf)).is_ok() {
                     if buf.contains(&0) { continue; }
                     if let Ok(text) = String::from_utf8(buf) {
-                        let src = path.display().to_string();
                         scan_text_with_config(&text, &src, &mut local, &cfg);
                     }
                 }
@@ -620,6 +622,266 @@ pub fn print_sarif(findings: &[Finding]) {
     println!("}}");
 }
 
+
+// ---------- Baseline support ----------
+
+#[derive(Debug, Clone)]
+pub struct BaselineEntry {
+    pub fingerprint: String,
+    pub rule: String,
+    pub file: String,
+    pub line: usize,
+    pub snippet: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct Baseline {
+    pub version: u32,
+    pub generated_at: String,
+    pub tool: String,
+    pub entries: Vec<BaselineEntry>,
+}
+
+pub fn normalize_snippet(s: &str) -> String {
+    s.trim().to_string()
+}
+
+pub fn fingerprint(rule: &str, file: &str, snippet: &str) -> String {
+    // FNV-1a 64-bit over rule\0file\0normalized_snippet
+    let ns = normalize_snippet(snippet);
+    let mut data = Vec::new();
+    data.extend_from_slice(rule.as_bytes());
+    data.push(0);
+    data.extend_from_slice(file.as_bytes());
+    data.push(0);
+    data.extend_from_slice(ns.as_bytes());
+    let mut hash: u64 = 0xcbf29ce484222325;
+    for b in data {
+        hash ^= b as u64;
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    format!("{:016x}", hash)
+}
+
+pub fn fingerprint_finding(f: &Finding) -> String {
+    fingerprint(&f.rule, &f.file, &f.snippet)
+}
+
+fn escape_json2(s: &str) -> String {
+    // reuse improved escaping
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+pub fn serialize_baseline(b: &Baseline) -> String {
+    let mut out = String::new();
+    out.push_str("{\n");
+    out.push_str(&format!("  \"version\": {},\n", b.version));
+    out.push_str(&format!("  \"generated_at\": \"{}\",\n", escape_json2(&b.generated_at)));
+    out.push_str(&format!("  \"tool\": \"{}\",\n", escape_json2(&b.tool)));
+    out.push_str("  \"entries\": [");
+    if b.entries.is_empty() {
+        out.push_str("]\n}\n");
+        return out;
+    }
+    out.push('\n');
+    let mut entries = b.entries.clone();
+    entries.sort_by(|a, c| a.fingerprint.cmp(&c.fingerprint).then(a.file.cmp(&c.file)).then(a.line.cmp(&c.line)));
+    for (i, e) in entries.iter().enumerate() {
+        let comma = if i + 1 < entries.len() { "," } else { "" };
+        out.push_str(&format!(
+            "    {{\"fingerprint\":\"{}\",\"rule\":\"{}\",\"file\":\"{}\",\"line\":{},\"snippet\":\"{}\"}}{}\n",
+            escape_json2(&e.fingerprint), escape_json2(&e.rule), escape_json2(&e.file), e.line, escape_json2(&e.snippet), comma
+        ));
+    }
+    out.push_str("  ]\n}\n");
+    out
+}
+
+fn unescape_json(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('r') => out.push('\r'),
+                Some('t') => out.push('\t'),
+                Some('"') => out.push('"'),
+                Some('\\') => out.push('\\'),
+                Some('u') => {
+                    let mut hex = String::new();
+                    for _ in 0..4 { if let Some(h)=chars.next(){hex.push(h);} }
+                    if let Ok(v)=u32::from_str_radix(&hex,16){ if let Some(ch)=char::from_u32(v){out.push(ch);} }
+                }
+                Some(other) => { out.push('\\'); out.push(other); }
+                None => {}
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+fn extract_string(obj: &str, key: &str) -> Option<String> {
+    // simple find
+    let pat = format!("\"{}\":", key);
+    let idx = obj.find(&pat)?;
+    let rest = &obj[idx + pat.len()..];
+    let rest = rest.trim_start();
+    if !rest.starts_with('"') { return None; }
+    let rest = &rest[1..];
+    // find closing quote respecting escapes
+    let mut i = 0;
+    let bytes = rest.as_bytes();
+    let mut buf = String::new();
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
+            buf.push('\\');
+            if i+1 < bytes.len() { buf.push(bytes[i+1] as char); }
+            i += 2;
+            continue;
+        }
+        if bytes[i] == b'"' {
+            break;
+        }
+        buf.push(bytes[i] as char);
+        i += 1;
+    }
+    Some(unescape_json(&buf))
+}
+
+fn extract_number(obj: &str, key: &str) -> Option<usize> {
+    let pat = format!("\"{}\":", key);
+    let idx = obj.find(&pat)?;
+    let rest = &obj[idx + pat.len()..];
+    let rest = rest.trim_start();
+    let mut num = String::new();
+    for c in rest.chars() {
+        if c.is_ascii_digit() { num.push(c); } else { break; }
+    }
+    num.parse().ok()
+}
+
+pub fn parse_baseline(content: &str) -> Result<Baseline, String> {
+    // version
+    let version = extract_number(content, "version").ok_or("missing version")? as u32;
+    if version != 1 { return Err(format!("unsupported baseline version {}", version)); }
+    let generated_at = extract_string(content, "generated_at").unwrap_or_default();
+    let tool = extract_string(content, "tool").unwrap_or_else(|| "secret-scan".to_string());
+    // entries array
+    let entries_key = content.find("\"entries\"").ok_or("missing entries")?;
+    let bracket = content[entries_key..].find('[').ok_or("missing entries array")? + entries_key;
+    // find matching ]
+    let mut depth = 0;
+    let mut end = None;
+    for (i, c) in content[bracket..].chars().enumerate() {
+        if c == '[' { depth += 1; }
+        else if c == ']' { depth -= 1; if depth == 0 { end = Some(bracket + i); break; } }
+    }
+    let end = end.ok_or("unterminated entries array")?;
+    let arr = &content[bracket+1..end];
+    // split objects
+    let mut objs = Vec::new();
+    let mut depth2 = 0;
+    let mut start = None;
+    for (i, c) in arr.chars().enumerate() {
+        if c == '{' {
+            if depth2 == 0 { start = Some(i); }
+            depth2 += 1;
+        } else if c == '}' {
+            depth2 -= 1;
+            if depth2 == 0 {
+                if let Some(s) = start {
+                    objs.push(&arr[s..=i]);
+                }
+            }
+        }
+    }
+    let mut entries = Vec::new();
+    for o in objs {
+        let fp = extract_string(o, "fingerprint").ok_or("entry missing fingerprint")?;
+        let rule = extract_string(o, "rule").ok_or("entry missing rule")?;
+        let file = extract_string(o, "file").ok_or("entry missing file")?;
+        let line = extract_number(o, "line").ok_or("entry missing line")?;
+        let snippet = extract_string(o, "snippet").unwrap_or_default();
+        entries.push(BaselineEntry { fingerprint: fp, rule, file, line, snippet });
+    }
+    Ok(Baseline { version, generated_at, tool, entries })
+}
+
+pub fn load_baseline(path: &std::path::Path) -> Result<Baseline, String> {
+    let content = std::fs::read_to_string(path).map_err(|e| format!("cannot read baseline {}: {}", path.display(), e))?;
+    parse_baseline(&content)
+}
+
+pub fn write_baseline(path: &std::path::Path, findings: &[Finding]) -> Result<(), String> {
+    let entries: Vec<BaselineEntry> = findings.iter().map(|f| BaselineEntry {
+        fingerprint: fingerprint_finding(f),
+        rule: f.rule.clone(),
+        file: f.file.clone(),
+        line: f.line,
+        snippet: f.snippet.clone(),
+    }).collect();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    // format UTC RFC3339-ish
+    let (y, mo, d, h, mi, s) = unix_to_ymdhms(now);
+    let generated_at = format!("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z", y, mo, d, h, mi, s);
+    let b = Baseline { version: 1, generated_at, tool: "secret-scan".to_string(), entries };
+    let serialized = serialize_baseline(&b);
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    std::fs::write(path, serialized).map_err(|e| format!("cannot write baseline {}: {}", path.display(), e))
+}
+
+fn unix_to_ymdhms(secs: u64) -> (i64, u32, u32, u32, u32, u32) {
+    // civil from days (Howard Hinnant)
+    let days = (secs / 86400) as i64;
+    let rem = (secs % 86400) as u32;
+    let h = rem / 3600;
+    let mi = (rem % 3600) / 60;
+    let s = rem % 60;
+    let z = days + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe/1460 + doe/36524 - doe/146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365*yoe + yoe/4 - yoe/100);
+    let mp = (5*doy + 2)/153;
+    let d = doy - (153*mp+2)/5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    (y, m as u32, d as u32, h, mi, s)
+}
+
+pub fn suppress_findings(findings: &[Finding], baseline: &Baseline) -> (Vec<Finding>, usize) {
+    let mut known: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for e in &baseline.entries { known.insert(e.fingerprint.clone()); }
+    let mut out = Vec::new();
+    let mut suppressed = 0usize;
+    for f in findings {
+        if known.contains(&fingerprint_finding(f)) {
+            suppressed += 1;
+        } else {
+            out.push(f.clone());
+        }
+    }
+    (out, suppressed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -785,6 +1047,30 @@ mod tests {
         assert!(is_placeholder_value("${X}"));
         assert!(is_placeholder_value("YOUR_API_KEY_HERE"));
         assert!(!is_placeholder_value("hunter2secretvalue"));
+    }
+
+    #[test]
+    fn fingerprint_stable_across_line_shift() {
+        let f1 = Finding { file: "a.txt".into(), line: 2, rule: "password".into(), snippet: "password = hunter2secret".into() };
+        let f2 = Finding { file: "a.txt".into(), line: 5, rule: "password".into(), snippet: "password = hunter2secret".into() };
+        assert_eq!(fingerprint_finding(&f1), fingerprint_finding(&f2));
+    }
+
+    #[test]
+    fn baseline_roundtrip() {
+        let findings = vec![Finding { file: "a.txt".into(), line: 3, rule: "password".into(), snippet: "password = hunter2secret".into() }];
+        let dir = std::env::temp_dir().join(format!("ss-bl-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("baseline.json");
+        write_baseline(&p, &findings).unwrap();
+        let b = load_baseline(&p).unwrap();
+        assert_eq!(b.version, 1);
+        assert_eq!(b.entries.len(), 1);
+        let (kept, sup) = suppress_findings(&findings, &b);
+        assert!(kept.is_empty());
+        assert_eq!(sup, 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

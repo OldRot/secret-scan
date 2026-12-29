@@ -64,4 +64,4 @@ allowlist = [
 - Allowlist entries are plain substrings, not regex.
 - Matching is case-sensitive.
 - Findings are sorted by file then line for deterministic output.
-- Baseline workflow (planned): `.secret-scan.baseline.json` + `--baseline`.
+- Baseline workflow: generate with `secret-scan . --write-baseline .secret-scan.baseline.json`, then CI with `secret-scan . --baseline .secret-scan.baseline.json`. Baseline JSON may contain secret snippets; store securely.
