@@ -1,6 +1,6 @@
 [package]
 name = "secret-scan"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 description = "Fast Rust secret/credential scanner for codebases and git history"
 license = "MIT"

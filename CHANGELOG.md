@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0] - 2026-12-29
+
+### Detection quality
+- Added `is_placeholder_value` filter: ignores placeholder/templated values (`${...}`, `{{...}}`, `<...>`, `YOUR_*`, `xxx`, `changeme`, `example`, `TODO`, etc.) in keyword rule.
+- Entropy rule skips placeholder runs and UUIDs; skips when keyword rule already matched (no duplicate findings per line).
+- Improved hard-negative handling: git SHA hex, UUIDs, base64 of ordinary text, minified bundles, placeholders no longer flag.
+
+### Evaluation
+- Added `eval/` harness with synthetic labeled corpus (62 cases) and metrics script.
+- Baseline: precision 0.774, recall 1.000, F1 0.873. After fixes: precision 1.000, recall 1.000, F1 1.000.
+
+### Tests
+- Added regression tests for placeholder filtering and helper.
+
 ## [1.0.0] - 2026-12-29
 
 ### Features

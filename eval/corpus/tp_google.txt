@@ -1,0 +1,1 @@
+google = AIza_SYNTHETIC_FIXTURE

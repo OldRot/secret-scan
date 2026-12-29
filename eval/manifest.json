@@ -1,0 +1,360 @@
+[
+  {
+    "id": "tp_aws.txt",
+    "file": "tp_aws.txt",
+    "expected": [
+      "aws-access-key"
+    ]
+  },
+  {
+    "id": "tp_github.txt",
+    "file": "tp_github.txt",
+    "expected": [
+      "github-pat"
+    ]
+  },
+  {
+    "id": "tp_openai.txt",
+    "file": "tp_openai.txt",
+    "expected": [
+      "openai-key"
+    ]
+  },
+  {
+    "id": "tp_privatekey.txt",
+    "file": "tp_privatekey.txt",
+    "expected": [
+      "private-key"
+    ]
+  },
+  {
+    "id": "tp_slack.txt",
+    "file": "tp_slack.txt",
+    "expected": [
+      "slack-token"
+    ]
+  },
+  {
+    "id": "tp_stripe.txt",
+    "file": "tp_stripe.txt",
+    "expected": [
+      "stripe-key"
+    ]
+  },
+  {
+    "id": "tp_stripe_pk.txt",
+    "file": "tp_stripe_pk.txt",
+    "expected": [
+      "stripe-key"
+    ]
+  },
+  {
+    "id": "tp_stripe_rk.txt",
+    "file": "tp_stripe_rk.txt",
+    "expected": [
+      "stripe-key"
+    ]
+  },
+  {
+    "id": "tp_google.txt",
+    "file": "tp_google.txt",
+    "expected": [
+      "google-api-key"
+    ]
+  },
+  {
+    "id": "tp_jwt.txt",
+    "file": "tp_jwt.txt",
+    "expected": [
+      "jwt"
+    ]
+  },
+  {
+    "id": "tp_heroku.txt",
+    "file": "tp_heroku.txt",
+    "expected": [
+      "heroku-api-key"
+    ]
+  },
+  {
+    "id": "tp_kw_password.txt",
+    "file": "tp_kw_password.txt",
+    "expected": [
+      "keyword-password"
+    ]
+  },
+  {
+    "id": "tp_kw_passwd.txt",
+    "file": "tp_kw_passwd.txt",
+    "expected": [
+      "keyword-passwd"
+    ]
+  },
+  {
+    "id": "tp_kw_secret.txt",
+    "file": "tp_kw_secret.txt",
+    "expected": [
+      "keyword-secret"
+    ]
+  },
+  {
+    "id": "tp_kw_apikey.txt",
+    "file": "tp_kw_apikey.txt",
+    "expected": [
+      "keyword-api_key"
+    ]
+  },
+  {
+    "id": "tp_kw_accesstoken.txt",
+    "file": "tp_kw_accesstoken.txt",
+    "expected": [
+      "keyword-access_token"
+    ]
+  },
+  {
+    "id": "tp_kw_auth.txt",
+    "file": "tp_kw_auth.txt",
+    "expected": [
+      "keyword-auth_token"
+    ]
+  },
+  {
+    "id": "tp_kw_credential.txt",
+    "file": "tp_kw_credential.txt",
+    "expected": [
+      "keyword-credential"
+    ]
+  },
+  {
+    "id": "tp_entropy.txt",
+    "file": "tp_entropy.txt",
+    "expected": [
+      "high-entropy"
+    ]
+  },
+  {
+    "id": "hn_prose_password.txt",
+    "file": "hn_prose_password.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_prose_secret.txt",
+    "file": "hn_prose_secret.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_sha1.txt",
+    "file": "hn_sha1.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_sha256.txt",
+    "file": "hn_sha256.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_uuid.txt",
+    "file": "hn_uuid.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_base64.txt",
+    "file": "hn_base64.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_minified.txt",
+    "file": "hn_minified.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_url.txt",
+    "file": "hn_url.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_path.txt",
+    "file": "hn_path.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_placeholder_dollar.txt",
+    "file": "hn_placeholder_dollar.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_placeholder_braces.txt",
+    "file": "hn_placeholder_braces.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_envref.txt",
+    "file": "hn_envref.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_empty.txt",
+    "file": "hn_empty.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_placeholder_caps.txt",
+    "file": "hn_placeholder_caps.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_keywords.txt",
+    "file": "hn_keywords.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_email.txt",
+    "file": "hn_email.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_json_empty.txt",
+    "file": "hn_json_empty.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_gitsha_in_code.txt",
+    "file": "hn_gitsha_in_code.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_angle.txt",
+    "file": "hn_angle.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_xxx.txt",
+    "file": "hn_xxx.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_changeme.txt",
+    "file": "hn_changeme.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_example.txt",
+    "file": "hn_example.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_todo.txt",
+    "file": "hn_todo.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_0.txt",
+    "file": "hn_noise_0.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_1.txt",
+    "file": "hn_noise_1.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_2.txt",
+    "file": "hn_noise_2.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_3.txt",
+    "file": "hn_noise_3.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_4.txt",
+    "file": "hn_noise_4.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_5.txt",
+    "file": "hn_noise_5.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_6.txt",
+    "file": "hn_noise_6.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_7.txt",
+    "file": "hn_noise_7.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_8.txt",
+    "file": "hn_noise_8.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_9.txt",
+    "file": "hn_noise_9.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_10.txt",
+    "file": "hn_noise_10.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_11.txt",
+    "file": "hn_noise_11.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_12.txt",
+    "file": "hn_noise_12.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_13.txt",
+    "file": "hn_noise_13.txt",
+    "expected": []
+  },
+  {
+    "id": "hn_noise_14.txt",
+    "file": "hn_noise_14.txt",
+    "expected": []
+  },
+  {
+    "id": "tp_kw_cred_0.txt",
+    "file": "tp_kw_cred_0.txt",
+    "expected": [
+      "keyword-credential"
+    ]
+  },
+  {
+    "id": "tp_kw_cred_1.txt",
+    "file": "tp_kw_cred_1.txt",
+    "expected": [
+      "keyword-credential"
+    ]
+  },
+  {
+    "id": "tp_kw_cred_2.txt",
+    "file": "tp_kw_cred_2.txt",
+    "expected": [
+      "keyword-credential"
+    ]
+  },
+  {
+    "id": "tp_kw_cred_3.txt",
+    "file": "tp_kw_cred_3.txt",
+    "expected": [
+      "keyword-credential"
+    ]
+  },
+  {
+    "id": "tp_kw_cred_4.txt",
+    "file": "tp_kw_cred_4.txt",
+    "expected": [
+      "keyword-credential"
+    ]
+  }
+]

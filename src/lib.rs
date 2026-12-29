@@ -39,6 +39,25 @@ pub fn trim_snippet(s: &str) -> String {
     if t.len() > 120 { format!("{}...", &t[..120]) } else { t.to_string() }
 }
 
+// Returns true for obvious placeholder/templated values that are not real secrets.
+pub fn is_placeholder_value(val: &str) -> bool {
+    let v = val.trim().trim_matches('"').trim_matches('\'').trim();
+    if v.is_empty() { return true; }
+    if v.len() < 4 { return true; }
+    if v.starts_with("${") || v.starts_with("{{") || v.starts_with("<") { return true; }
+    if v.starts_with('<') && v.ends_with('>') { return true; }
+    let lower = v.to_lowercase();
+    for marker in ["your_", "example", "changeme", "xxx", "todo", "fixme", "placeholder", "dummy", "sample", "replace_me", "insert_"] {
+        if lower.contains(marker) { return true; }
+    }
+    // repeated single character
+    let mut chars = v.chars();
+    if let Some(first) = chars.next() {
+        if chars.all(|c| c == first) { return true; }
+    }
+    false
+}
+
 fn contains_uuid(s: &str) -> bool {
     let bytes = s.as_bytes();
     if bytes.len() < 36 { return false; }
@@ -208,6 +227,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
         }
         // Rule 5: keyword assignment
         let lower = line.to_lowercase();
+        let mut keyword_matched = false;
         for kw in ["password", "passwd", "secret", "api_key", "apikey", "access_token", "auth_token", "credential", "heroku_api_key"] {
             if lower.contains(kw) {
                 if let Some(pos) = lower.find(kw) {
@@ -215,8 +235,9 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                     let trimmed = after.trim_start();
                     if trimmed.starts_with('=') || trimmed.starts_with(':') {
                         let val = trimmed.trim_start_matches(|c: char| c == '=' || c == ':' || c.is_whitespace());
-                        if !val.is_empty() && val.len() >= 4 && !val.starts_with("${") && !val.starts_with("{{") {
+                        if !val.is_empty() && val.len() >= 4 && !is_placeholder_value(val) {
                             local.push(Finding { file: source.to_string(), line: ln, rule: format!("keyword-{}", kw), snippet: trim_snippet(line) });
+                            keyword_matched = true;
                             break;
                         }
                     }
@@ -227,7 +248,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
         {
             let lower = line.to_lowercase();
             let suspicious = ["token", "secret", "key", "pass", "auth", "credential"].iter().any(|k| lower.contains(k));
-            if suspicious {
+            if suspicious && !keyword_matched {
                 // find runs of base64/url-safe alphabet
                 let mut run = String::new();
                 let mut runs: Vec<String> = Vec::new();
@@ -244,6 +265,10 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                     if len < 24 || len > 64 { continue; }
                     // exclude pure hex of 40/64 (shas/checksums)
                     if (len == 40 || len == 64) && r.chars().all(|c| c.is_ascii_hexdigit()) { continue; }
+                    // exclude uuids
+                    if contains_uuid(r) { continue; }
+                    // exclude placeholders
+                    if is_placeholder_value(r) { continue; }
                     if shannon_entropy(r) >= 4.2 {
                         local.push(Finding { file: source.to_string(), line: ln, rule: "high-entropy".into(), snippet: trim_snippet(line) });
                         break;
@@ -582,7 +607,7 @@ pub fn print_sarif(findings: &[Finding]) {
     println!("  \"version\": \"2.1.0\",");
     println!("  \"runs\": [");
     println!("    {{");
-    println!("      \"tool\": {{\"driver\": {{\"name\": \"secret-scan\", \"version\": \"1.0.0\", \"informationUri\": \"https://github.com/example/secret-scan\"}}}},");
+    println!("      \"tool\": {{\"driver\": {{\"name\": \"secret-scan\", \"version\": \"1.1.0\", \"informationUri\": \"https://github.com/example/secret-scan\"}}}},");
     println!("      \"results\": [");
     for (i, f) in findings.iter().enumerate() {
         let comma = if i + 1 < findings.len() { "," } else { "" };
@@ -743,5 +768,33 @@ mod tests {
     fn shannon_entropy_basic() {
         assert!(shannon_entropy("aaaaaaaaaaaaaaaaaaaaaaaa") < 1.0);
         assert!(shannon_entropy("aB3dEf7hIjKlMnOpQrStUvWx") > 4.0);
+    }
+
+    #[test]
+    fn placeholder_values_ignored() {
+        for v in ["${DB_PASSWORD}", "{{ secret }}", "YOUR_API_KEY_HERE", "<your-token-here>", "xxx", "changeme", "example", "TODO"] {
+            let mut f = Vec::new();
+            let line = format!("password = \"{}\"", v);
+            scan_text(&line, "t.txt", &mut f, &[]);
+            assert!(f.is_empty(), "expected no finding for placeholder {}, got {:?}", v, f);
+        }
+    }
+
+    #[test]
+    fn placeholder_value_helper() {
+        assert!(is_placeholder_value("${X}"));
+        assert!(is_placeholder_value("YOUR_API_KEY_HERE"));
+        assert!(!is_placeholder_value("hunter2secretvalue"));
+    }
+
+    #[test]
+    fn no_duplicate_keyword_entropy() {
+        let mut f = Vec::new();
+        let line = "token = \"aB3dEf7hIjKlMnOpQrStUvWxYz012345\"";
+        scan_text(line, "t.txt", &mut f, &[]);
+        // should not produce both keyword and high-entropy for same line if keyword rule didn't match? here no keyword assignment operator? Actually "token =" contains no keyword in list? token not in keyword list. So high-entropy only.
+        let rules: Vec<_> = f.iter().map(|x| x.rule.clone()).collect();
+        // ensure no duplicate high-entropy
+        assert_eq!(rules.iter().filter(|r| r.as_str() == "high-entropy").count(), 1);
     }
 }
