@@ -31,6 +31,10 @@ python eval\gen_corpus.py
 python eval\eval.py
 ```
 
+The evaluation harness is currently Windows-oriented: `eval/eval.py` invokes
+`target/release/secret-scan.exe`. Regenerating the corpus is deterministic
+(62 cases) and should leave `eval/corpus/` and `eval/manifest.json` unchanged.
+
 See `docs/evaluation.md` for metrics and methodology. Custom rules and
 allowlists are exercised under `eval/custom`.
 

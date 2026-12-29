@@ -30,10 +30,11 @@ and to public representation of the project.
 
 ## Reporting
 
-Report unacceptable behavior to the project maintainer via GitHub (repository
-owner contact). Until the repository is published, use the placeholder contact
-channel noted in the launch checklist. Maintainers will review and respond as
-time permits.
+Report unacceptable behavior privately to the project maintainer (the repository
+owner on GitHub). No dedicated reporting address has been configured yet;
+setting one and replacing this paragraph is a launch blocker tracked in
+`docs/LAUNCH-CHECKLIST.md`. Please do not use public issues for reports.
+Maintainers will review and respond as time permits.
 
 ## Enforcement
 

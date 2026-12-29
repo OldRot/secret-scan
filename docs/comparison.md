@@ -26,8 +26,8 @@ gitleaks and trufflehog offer broader rule sets, entropy checks, verified creden
    ```bash
    cargo bench --bench bench
    ```
-   Or run the binary directly:
+   Or run the release binary directly against any directory:
    ```bash
-   cargo run --release --bin bench
+   ./target/release/secret-scan ./testdata
    ```
 4. Results print elapsed time in milliseconds. Redirect to a file if needed.

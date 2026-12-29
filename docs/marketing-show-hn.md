@@ -27,8 +27,8 @@ What it does today:
 - Allowlist via `.secret-scan.toml` / `.secret-scan.json`.
 - Skips binaries, `.git`, `target`, `node_modules`.
 
-Numbers: on the bundled benchmark (1000 generated files) it scans in a few
-ms; see docs/comparison.md for methodology. I'm not claiming to beat
+Numbers: on the bundled benchmark (1000 generated files) a verified local
+run took ~0.2 s (~200 ms); see docs/comparison.md for methodology. I'm not claiming to beat
 gitleaks on rule coverage - it has far more rules and verification. I'm
 claiming less friction for the common "gate my PR" case.
 
@@ -36,7 +36,7 @@ Roadmap: Pro SaaS (team dashboard, policy/allowlist sync, audit log) is
 planned; open-source core stays free and offline. See
 docs/pro-saas-architecture.md.
 
-Repo: https://github.com/example/secret-scan (MIT, planned)
+Repo: https://github.com/example/secret-scan (placeholder — replace with the real repository URL after creation; MIT)
 
 I'd love feedback on: rule coverage gaps, false-positive rate on real
 repos, and whether a hosted policy sync is something you'd pay for.
@@ -54,7 +54,7 @@ repos, and whether a hosted policy sync is something you'd pay for.
 8. Pro SaaS (planned) adds team dashboard, policy sync, audit log, allowlist
    sync - core stays free.
 9. Roadmap is public in STRATEGY.md; Phase 3 is Pro SaaS MVP.
-10. Contributions welcome: new rules are ~10 lines in scan_text().
+10. Contributions welcome: new rules are small blocks in scan_text_with_config() (src/lib.rs).
 
 ## Anticipated questions & answers
 
@@ -66,7 +66,7 @@ Q: Does it verify secrets are live?
 A: No, MVP is pattern-based only. Verification is on the roadmap for Pro.
 
 Q: How do I add custom rules?
-A: Edit scan_text in src/main.rs today; a rule config file is planned.
+A: Add a [rules.<name>] table to .secret-scan.toml (see docs/config.md); built-in rules live in scan_text_with_config() in src/lib.rs.
 
 Q: License?
-A: MIT (planned).
+A: MIT. See LICENSE.

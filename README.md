@@ -160,8 +160,8 @@ only NEW secrets fail the build.
    ```
 
 Fingerprinting: each finding is fingerprinted with FNV-1a 64-bit over
-`rule + "\\0" + relative_file_path + "\\0" + normalized_snippet` (normalized
-snippet = trimmed line content). The line number is stored as informational
+`rule`, `relative_file_path` and `normalized_snippet`, joined by NUL (`0x00`)
+bytes (normalized snippet = trimmed line content). The line number is stored as informational
 metadata only and is NOT part of the fingerprint, so inserting lines above a
 finding does not make it "new". If the secret value changes or moves to a
 different file it is treated as new. Rotation is still recommended.
