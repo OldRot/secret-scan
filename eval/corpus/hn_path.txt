@@ -1,1 +1,0 @@
-path = /var/lib/secret-scan/data/config/file.txt

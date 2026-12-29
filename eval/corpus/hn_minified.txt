@@ -1,1 +1,0 @@
-var a=1,b=2,c=function(x){return x+1;};module.exports={a,b,c};

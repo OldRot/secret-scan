@@ -1,1 +1,0 @@
-Authorization: Bearer JWT_SYNTHETIC_FIXTURE

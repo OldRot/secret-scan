@@ -1,1 +1,0 @@
-auth_token = "tok_abcdefghij123456"

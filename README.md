@@ -1,6 +1,6 @@
 # secret-scan
 
-[![Build](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/example/secret-scan/actions)
+[![Build](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/OldRot/secret-scan/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Rust-based secret/credential scanner for codebases and git history.
@@ -18,7 +18,7 @@ cargo install secret-scan
 
 ### Binary download
 
-Download the prebuilt binary for your platform from the [Releases](https://github.com/example/secret-scan/releases) page, then:
+Download the prebuilt binary for your platform from the [Releases](https://github.com/OldRot/secret-scan/releases) page, then:
 
 ```bash
 chmod +x secret-scan   # Unix

@@ -1,2 +1,0 @@
-   Compiling secret-scan v1.0.0-rc.1 (C:\Users\balta\Desktop\Orkestrasyon Merkezi\projeler\secret-scan)
-    Finished `release` profile [optimized] target(s) in 3.37s

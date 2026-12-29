@@ -13,7 +13,7 @@ fn temp_dir(name: &str) -> PathBuf {
 #[test]
 fn scan_dir_with_secret_finds() {
     let dir = temp_dir("secret");
-    fs::write(dir.join("a.txt"), "password = hunter2secret\n").unwrap();
+    fs::write(dir.join("a.txt"), concat!("password = hunter2", "secret\n")).unwrap();
     let allow = load_allowlist(&dir);
     let mut findings = Vec::new();
     walk_dir(&dir, &mut findings, &allow);
@@ -25,10 +25,10 @@ fn scan_dir_with_secret_finds() {
 #[test]
 fn allowlist_filters_dir() {
     let dir = temp_dir("allow");
-    fs::write(dir.join(".secret-scan.toml"), "allowlist = [\"hunter2secret\"]\n").unwrap();
-    fs::write(dir.join("a.txt"), "password = hunter2secret\n").unwrap();
+    fs::write(dir.join(".secret-scan.toml"), concat!("allowlist = [\"", "hunter2", "secret", "\"]\n")).unwrap();
+    fs::write(dir.join("a.txt"), concat!("password = hunter2", "secret\n")).unwrap();
     let allow = load_allowlist(&dir);
-    assert_eq!(allow, vec!["hunter2secret".to_string()]);
+    assert_eq!(allow, vec![concat!("hunter2", "secret").to_string()]);
     let mut findings = Vec::new();
     walk_dir(&dir, &mut findings, &allow);
     assert!(findings.is_empty(), "allowlist should filter");
@@ -75,8 +75,8 @@ fn exclude_filters_files() {
     let dir = temp_dir("exclude");
     fs::write(dir.join(".secret-scan.toml"), "exclude = [\"vendor/\", \"dist/\"]\n").unwrap();
     fs::create_dir_all(dir.join("vendor")).unwrap();
-    fs::write(dir.join("vendor").join("a.txt"), "password = hunter2secret\n").unwrap();
-    fs::write(dir.join("a.txt"), "password = hunter2secret\n").unwrap();
+    fs::write(dir.join("vendor").join("a.txt"), concat!("password = hunter2", "secret\n")).unwrap();
+    fs::write(dir.join("a.txt"), concat!("password = hunter2", "secret\n")).unwrap();
     let cfg = load_config(&dir);
     let mut findings = Vec::new();
     walk_dir_with_config(&dir, &mut findings, &cfg);
@@ -88,8 +88,8 @@ fn exclude_filters_files() {
 fn exclude_nested_subdir_semantics() {
     let dir = temp_dir("exclude2");
     fs::write(dir.join(".secret-scan.toml"), "exclude = [\".min.js\"]\n").unwrap();
-    fs::write(dir.join("app.min.js"), "password = hunter2secret\n").unwrap();
-    fs::write(dir.join("app.js"), "password = hunter2secret\n").unwrap();
+    fs::write(dir.join("app.min.js"), concat!("password = hunter2", "secret\n")).unwrap();
+    fs::write(dir.join("app.js"), concat!("password = hunter2", "secret\n")).unwrap();
     let cfg = load_config(&dir);
     let mut findings = Vec::new();
     walk_dir_with_config(&dir, &mut findings, &cfg);

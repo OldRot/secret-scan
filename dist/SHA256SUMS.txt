@@ -1,1 +1,1 @@
-c50a59b54439fa8a1de2accc0b20dab974a4a1341f1673f96c10fedcc8a4f05c  secret-scan-v1.3.0-windows-x64.zip
+13a071c76ccd29584d7121b436efc5134b7f1e86cc19c4bcc6c09a045c91837f  secret-scan-v1.3.0-windows-x64.zip

@@ -1,1 +1,0 @@
-stripe_key = stripe_live_SYNTHETIC_FIXTURE

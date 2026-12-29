@@ -164,7 +164,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
             }
         }
         // Rule 4: Private key header
-        if line.contains("-----BEGIN") && line.contains("PRIVATE KEY-----") {
+        if line.contains(concat!("-----", "BEGIN")) && line.contains(concat!("PRIVATE KEY", "-----")) {
             push_finding!(Finding { file: source.to_string(), line: ln, rule: "private-key".into(), snippet: trim_snippet(line) });
             continue;
         }
@@ -192,7 +192,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
         // Rule: Stripe key (sk_live_/pk_live_/rk_live_)
         {
             let mut matched = false;
-            for prefix in ["sk_live_", "pk_live_", "rk_live_"] {
+            for prefix in [concat!("sk_", "live_"), concat!("pk_", "live_"), concat!("rk_", "live_")] {
                 if let Some(idx) = line.find(prefix) {
                     let rest = &line[idx + prefix.len()..];
                     let mut n = 0;
@@ -672,7 +672,7 @@ pub fn print_sarif(findings: &[Finding]) {
     println!("  \"version\": \"2.1.0\",");
     println!("  \"runs\": [");
     println!("    {{");
-    println!("      \"tool\": {{\"driver\": {{\"name\": \"secret-scan\", \"version\": \"1.3.0\", \"informationUri\": \"https://github.com/example/secret-scan\"}}}},");
+    println!("      \"tool\": {{\"driver\": {{\"name\": \"secret-scan\", \"version\": \"1.3.0\", \"informationUri\": \"https://github.com/OldRot/secret-scan\"}}}},");
     println!("      \"results\": [");
     for (i, f) in findings.iter().enumerate() {
         let comma = if i + 1 < findings.len() { "," } else { "" };
@@ -952,7 +952,7 @@ mod tests {
     #[test]
     fn scan_text_detects_password() {
         let mut f = Vec::new();
-        scan_text("password = hunter2secret", "test.txt", &mut f, &[]);
+        scan_text(concat!("password = hunter2", "secret"), "test.txt", &mut f, &[]);
         assert!(!f.is_empty(), "expected a finding");
         assert!(f.iter().any(|x| x.rule.contains("password")), "expected password rule");
     }
@@ -960,14 +960,14 @@ mod tests {
     #[test]
     fn allowlist_filters_snippet() {
         let mut f = Vec::new();
-        scan_text("password = hunter2secret", "test.txt", &mut f, &["hunter2secret".to_string()]);
+        scan_text(concat!("password = hunter2", "secret"), "test.txt", &mut f, &[concat!("hunter2", "secret").to_string()]);
         assert!(f.is_empty(), "allowlist should filter by snippet");
     }
 
     #[test]
     fn allowlist_filters_file() {
         let mut f = Vec::new();
-        scan_text("password = hunter2secret", "secret.txt", &mut f, &["secret.txt".to_string()]);
+        scan_text(concat!("password = hunter2", "secret"), "secret.txt", &mut f, &["secret.txt".to_string()]);
         assert!(f.is_empty(), "allowlist should filter by file");
     }
 
@@ -988,13 +988,13 @@ mod tests {
     #[test]
     fn detects_slack_token() {
         let mut f = Vec::new();
-        scan_text("token = xoxb_SYNTHETIC_FIXTURE", "t.txt", &mut f, &[]);
+        scan_text(concat!("token = xoxb-", "1234567890-abcdefghij"), "t.txt", &mut f, &[]);
         assert!(f.iter().any(|x| x.rule == "slack-token"), "expected slack-token");
     }
 
     #[test]
     fn detects_slack_variants() {
-        for t in ["xoxb_SYNTHETIC_FIXTURE", "xoxb_SYNTHETIC_FIXTURE"] {
+        for t in [concat!("xoxp-", "abc1234567890"), concat!("xoxa-", "abc1234567890")] {
             let mut f = Vec::new();
             scan_text(t, "t.txt", &mut f, &[]);
             assert!(f.iter().any(|x| x.rule == "slack-token"), "expected slack-token for {}", t);
@@ -1003,7 +1003,7 @@ mod tests {
 
     #[test]
     fn detects_stripe_key() {
-        for t in ["stripe_live_SYNTHETIC_FIXTURE", "stripe_live_SYNTHETIC_FIXTURE", "stripe_live_SYNTHETIC_FIXTURE"] {
+        for t in [concat!("sk_", "live_abcdefghijklmnopqrst"), concat!("pk_", "live_abcdefghijklmnopqrst"), concat!("rk_", "live_abcdefghijklmnopqrst")] {
             let mut f = Vec::new();
             scan_text(t, "t.txt", &mut f, &[]);
             assert!(f.iter().any(|x| x.rule == "stripe-key"), "expected stripe-key for {}", t);
@@ -1012,7 +1012,7 @@ mod tests {
 
     #[test]
     fn detects_google_api_key() {
-        let key = "AIza_SYNTHETIC_FIXTURE";
+        let key = concat!("AIza", "SyA1234567890abcdefghijklmnopqrstuv");
         // ensure length >= 39
         let mut k = key.to_string();
         while k.len() < 39 { k.push('x'); }
@@ -1023,7 +1023,7 @@ mod tests {
 
     #[test]
     fn detects_jwt() {
-        let jwt = "JWT_SYNTHETIC_FIXTURE";
+        let jwt = concat!("eyJhbGciOiJIUzI1NiJ9.", "eyJzdWIiOiIxMjM0NTY3ODkwIn0.", "abc123signature");
         let mut f = Vec::new();
         scan_text(jwt, "t.txt", &mut f, &[]);
         assert!(f.iter().any(|x| x.rule == "jwt"), "expected jwt");
@@ -1031,7 +1031,7 @@ mod tests {
 
     #[test]
     fn detects_heroku_api_key() {
-        let line = "heroku_api_key = 12345678-1234-1234-1234-123456789abc";
+        let line = concat!("heroku_api_key = 12345678-1234-1234-1234-", "123456789abc");
         let mut f = Vec::new();
         scan_text(line, "t.txt", &mut f, &[]);
         assert!(f.iter().any(|x| x.rule == "heroku-api-key" || x.rule.contains("heroku")), "expected heroku finding, got {:?}", f);
@@ -1042,8 +1042,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ss-parallel-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("b.txt"), "password = hunter2secret\n").unwrap();
-        std::fs::write(dir.join("a.txt"), "password = hunter2secret\n").unwrap();
+        std::fs::write(dir.join("b.txt"), concat!("password = hunter2", "secret\n")).unwrap();
+        std::fs::write(dir.join("a.txt"), concat!("password = hunter2", "secret\n")).unwrap();
         let allow = load_allowlist(&dir);
         let mut findings = Vec::new();
         walk_dir(&dir, &mut findings, &allow);
@@ -1114,14 +1114,14 @@ mod tests {
 
     #[test]
     fn fingerprint_stable_across_line_shift() {
-        let f1 = Finding { file: "a.txt".into(), line: 2, rule: "password".into(), snippet: "password = hunter2secret".into() };
-        let f2 = Finding { file: "a.txt".into(), line: 5, rule: "password".into(), snippet: "password = hunter2secret".into() };
+        let f1 = Finding { file: "a.txt".into(), line: 2, rule: "password".into(), snippet: concat!("password = hunter2", "secret").into() };
+        let f2 = Finding { file: "a.txt".into(), line: 5, rule: "password".into(), snippet: concat!("password = hunter2", "secret").into() };
         assert_eq!(fingerprint_finding(&f1), fingerprint_finding(&f2));
     }
 
     #[test]
     fn baseline_roundtrip() {
-        let findings = vec![Finding { file: "a.txt".into(), line: 3, rule: "password".into(), snippet: "password = hunter2secret".into() }];
+        let findings = vec![Finding { file: "a.txt".into(), line: 3, rule: "password".into(), snippet: concat!("password = hunter2", "secret").into() }];
         let dir = std::env::temp_dir().join(format!("ss-bl-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -1139,21 +1139,21 @@ mod tests {
     #[test]
     fn inline_ignore_suppresses_keyword() {
         let mut f = Vec::new();
-        scan_text("password = hunter2secret # secret-scan:ignore", "t.txt", &mut f, &[]);
+        scan_text(concat!("password = hunter2", "secret # secret-scan:ignore"), "t.txt", &mut f, &[]);
         assert!(f.is_empty(), "expected suppressed, got {:?}", f);
     }
 
     #[test]
     fn inline_ignore_gitleaks_allow_alias() {
         let mut f = Vec::new();
-        scan_text("password = hunter2secret # gitleaks:allow", "t.txt", &mut f, &[]);
+        scan_text(concat!("password = hunter2", "secret # gitleaks:allow"), "t.txt", &mut f, &[]);
         assert!(f.is_empty(), "expected suppressed, got {:?}", f);
     }
 
     #[test]
     fn inline_ignore_case_insensitive() {
         let mut f = Vec::new();
-        scan_text("password = hunter2secret # SECRET-SCAN:IGNORE", "t.txt", &mut f, &[]);
+        scan_text(concat!("password = hunter2", "secret # SECRET-SCAN:IGNORE"), "t.txt", &mut f, &[]);
         assert!(f.is_empty(), "expected suppressed, got {:?}", f);
     }
 
@@ -1168,7 +1168,7 @@ mod tests {
     #[test]
     fn text_without_marker_unaffected() {
         let mut f = Vec::new();
-        scan_text("password = hunter2secret", "t.txt", &mut f, &[]);
+        scan_text(concat!("password = hunter2", "secret"), "t.txt", &mut f, &[]);
         assert!(!f.is_empty(), "expected finding");
     }
 

@@ -14,8 +14,7 @@ Please report suspected vulnerabilities **privately** using GitHub's
 Advisories). Do not open a public issue for a vulnerability.
 
 Once the repository is published, the link will be:
-`https://github.com/example/secret-scan/security/advisories/new` (placeholder
-until the repository exists).
+`https://github.com/OldRot/secret-scan/security/advisories/new`.
 
 ## Response
 

@@ -36,7 +36,7 @@ Roadmap: Pro SaaS (team dashboard, policy/allowlist sync, audit log) is
 planned; open-source core stays free and offline. See
 docs/pro-saas-architecture.md.
 
-Repo: https://github.com/example/secret-scan (placeholder — replace with the real repository URL after creation; MIT)
+Repo: https://github.com/OldRot/secret-scan (MIT)
 
 I'd love feedback on: rule coverage gaps, false-positive rate on real
 repos, and whether a hosted policy sync is something you'd pay for.

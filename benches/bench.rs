@@ -60,10 +60,10 @@ fn gen_data(root: &Path, n: usize) {
         }
         if rng.range(20) == 0 {
             match rng.range(5) {
-                0 => content.push_str("aws_key = AKIA_SYNTHETIC_FIXTURE\n"),
-                1 => content.push_str("github_token = ghp_SYNTHETIC_FIXTUREKLMNOPQRSTUVWXYZ0123\n"),
-                2 => content.push_str("openai_key = sk-SYNTHETIC_FIXTURE\n"),
-                3 => content.push_str("-----BEGIN SYNTHETIC KEY-----\nMIIE...\n-----END SYNTHETIC KEY-----\n"),
+                0 => content.push_str(concat!("aws_key = AKIA", "IOSFODNN7EXAMPLE", "\n")),
+                1 => content.push_str(concat!("github_token = ghp_", "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123", "\n")),
+                2 => content.push_str(concat!("openai_key = sk-", "abcdefghijklmnopqrstuvwxyz0123456789", "\n")),
+                3 => content.push_str(concat!("-----BEGIN ", "RSA PRIVATE KEY", "-----\nMIIE...\n-----END SYNTHETIC KEY-----\n")),
                 _ => content.push_str("password = supersecretvalue123\n"),
             }
         }

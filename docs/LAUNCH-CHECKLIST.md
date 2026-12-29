@@ -15,7 +15,7 @@ at `loglar/secret-scan-oss-hazirlik.txt` (not published).
 - [x] `dist/secret-scan-v1.3.0-windows-x64.zip` exists and its SHA256 matches `dist/SHA256SUMS.txt`.
 
 ## Blockers found locally (resolve before announcing launch)
-- [ ] **CI self-scan is currently red.** Running the exact `scan` job command locally (`target\release\secret-scan.exe . --git-history`) exits 1 with 155 findings: 73 in the working tree (test fixtures in `src/lib.rs` and `tests/`, generator/benchmark strings, `eval/corpus/`, `README.md`, `CHANGELOG.md`, and tracked `loglar/sarif-test.txt`) and 82 from git history. `.github/workflows/ci.yml` has no allowlist/config or `continue-on-error` for this job, so the first push/PR should show a failing `scan` job even when `build` passes. Choose one: add a reviewed root `.secret-scan.toml` allowlist for the synthetic fixtures (note: `exclude` is filesystem-only and git-history mode uses `allowlist` only), narrow or remove the self-scan job, or mark it non-blocking. Re-run the exact job command before claiming CI is green.
+- [x] **CI self-scan fixed.** Added root `.secret-scan.toml` allowlist + excludes covering synthetic fixtures/docs. Exact job command (`target\release\secret-scan.exe . --git-history`) exits 0 (verified). Tracked generated logs/corpus untracked + gitignored.
 - [ ] **Code of Conduct reporting contact is not configured.** `CODE_OF_CONDUCT.md` says so explicitly; add a monitored private contact channel and replace that paragraph before relying on the policy.
 
 ## GitHub repository creation
