@@ -92,7 +92,7 @@ secret-scan . --sarif > results.sarif
   "version": "2.1.0",
   "runs": [
     {
-      "tool": { "driver": { "name": "secret-scan", "version": "1.0.0" } },
+      "tool": { "driver": { "name": "secret-scan", "version": "1.1.0" } },
       "results": [
         {
           "ruleId": "password",

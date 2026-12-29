@@ -18,7 +18,7 @@
       <a href="#compare">Compare</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
-      <a class="nav-cta" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.0.0-rc.1</a>
+      <a class="nav-cta" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.1.0</a>
     </div>
   </div>
 </nav>
@@ -26,11 +26,11 @@
 <header class="hero">
   <div class="container hero-grid">
     <div>
-      <span class="eyebrow"><span class="dot"></span> v1.0.0-rc.1 · MIT · Rust</span>
+      <span class="eyebrow"><span class="dot"></span> v1.1.0 · MIT · Rust</span>
       <h1>Find leaked secrets before they ship.<span class="accent"> Fast.</span></h1>
       <p class="hero-sub">A single Rust binary that scans your codebase and git history for AWS keys, GitHub tokens, OpenAI keys, private keys and more. Offline, parallel, CI-ready. No Python, no Node, no cloud account.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.0.0-rc.1</a>
+        <a class="btn btn-primary" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.1.0</a>
         <a class="btn btn-secondary" href="#benchmarks">See benchmarks</a>
       </div>
       <div class="install-box">
@@ -98,7 +98,7 @@
       <div class="stat reveal"><div class="num">42</div><div class="lbl">findings detected</div></div>
       <div class="stat reveal"><div class="num">1</div><div class="lbl">binary, zero deps</div></div>
     </div>
-    <p class="bench-note">Methodology: release build, 1000 generated text files (~20-60 lines each, ~1 in 20 containing an injected secret), scanned with default rules. Measured elapsed wall time. Indicative local benchmark — not a controlled or cross-machine comparison.</p>
+    <p class="bench-note">Methodology: release build, 1000 generated text files (~20-60 lines each, ~1 in 20 containing an injected secret), scanned with default rules. Measured elapsed wall time. Indicative local benchmark — not a controlled or cross-machine comparison. Detection quality (precision/recall/F1) is tracked separately in <a href="https://github.com/example/secret-scan/blob/main/docs/evaluation.md" data-placeholder="true">docs/evaluation.md</a> (v1.1.0: 1.000/1.000/1.000).</p>
   </div>
 </section>
 
@@ -121,7 +121,7 @@
           <tr><td>SARIF output</td><td class="check">✓</td><td class="check">✓</td><td class="cross">✗</td><td class="cross">✗</td></tr>
           <tr><td>CI exit codes</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
           <tr><td>Verified credential validation</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td><td class="cross">✗</td></tr>
-          <tr><td>Entropy checks</td><td class="cross">✗</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Entropy checks</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
           <tr><td>Broader rule set</td><td class="cross">focused</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
           <tr><td>Managed dashboard / SaaS</td><td class="cross">coming soon</td><td class="cross">✗</td><td class="check">✓</td><td class="cross">✗</td></tr>
         </tbody>
