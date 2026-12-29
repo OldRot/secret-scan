@@ -130,8 +130,8 @@ secret-scan . --sarif > results.sarif
 - Keyword assignments (`password`, `secret`, `api_key`, `access_token`, ...)
 - High-entropy tokens on suspicious lines (`high-entropy`)
 - Custom rules via `[rules.<name>]` in `.secret-scan.toml`
-- Inline suppression via `secret-scan:ignore` / `gitleaks:allow` comments
-- Path excludes via `exclude = [...]` in config (filesystem scan only)
+- Inline suppression via `secret-scan:ignore` / `gitleaks:allow` comments (see docs/usage.md)
+- Path excludes via `exclude = [...]` in config (filesystem scan only, see docs/config.md)
 
 ## Benchmark
 

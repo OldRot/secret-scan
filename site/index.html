@@ -19,7 +19,7 @@
       <a href="#compare">Compare</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
-      <a class="nav-cta" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.2.0</a>
+      <a class="nav-cta" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.3.0</a>
     </div>
   </div>
 </nav>
@@ -27,11 +27,11 @@
 <header class="hero">
   <div class="container hero-grid">
     <div>
-      <span class="eyebrow"><span class="dot"></span> v1.2.0 — MIT — Rust</span>
+      <span class="eyebrow"><span class="dot"></span> v1.3.0 — MIT — Rust</span>
       <h1>Find leaked secrets before they ship.<span class="accent"> Fast.</span></h1>
       <p class="hero-sub">A single Rust binary that scans your codebase and git history for AWS keys, GitHub tokens, OpenAI keys, private keys and more. Offline, parallel, CI-ready. No Python, no Node, no cloud account.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.2.0</a>
+        <a class="btn btn-primary" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.3.0</a>
         <a class="btn btn-secondary" href="#benchmarks">See benchmarks</a>
       </div>
       <div class="install-box">
@@ -82,6 +82,8 @@
       <div class="feat reveal"><div class="icon">🚪</div><h3>CI-ready exit codes</h3><p>0 = clean, 1 = secrets found, 2 = error. Plus <code>--json</code> for parsing.</p></div>
       <div class="feat reveal"><div class="icon">🧩</div><h3>Config override</h3><p><code>--config &lt;path&gt;</code> to point at any policy file.</p></div>
       <div class="feat reveal"><div class="icon">??</div><h3>Baseline for legacy findings</h3><p><code>--write-baseline</code> / <code>--baseline</code> suppress known secrets so only NEW ones fail CI.</p></div>
+      <div class="feat reveal"><div class="icon">🔇</div><h3>Inline suppression</h3><p>Add <code>secret-scan:ignore</code> or <code>gitleaks:allow</code> anywhere on a line to suppress that line's findings (filesystem + git history).</p></div>
+      <div class="feat reveal"><div class="icon">🚫</div><h3>Path excludes</h3><p><code>exclude = [...]</code> in config skips files by case-sensitive path substring (filesystem scan only).</p></div>
       <div class="feat reveal"><div class="icon">🎯</div><h3>Built-in rules</h3><p>AWS, GitHub PAT, OpenAI, private keys, Slack, Stripe, Google API, JWT, Heroku, keyword assignments.</p></div>
     </div>
   </div>
@@ -123,7 +125,7 @@ secret-scan . --baseline .secret-scan.baseline.json</pre>
       <div class="stat reveal"><div class="num">42</div><div class="lbl">findings detected</div></div>
       <div class="stat reveal"><div class="num">1</div><div class="lbl">binary, zero deps</div></div>
     </div>
-    <p class="bench-note">Methodology: release build, 1000 generated text files (~20-60 lines each, ~1 in 20 containing an injected secret), scanned with default rules. Measured elapsed wall time. Indicative local benchmark — not a controlled or cross-machine comparison. Detection quality (precision/recall/F1) is tracked separately in <a href="https://github.com/example/secret-scan/blob/main/docs/evaluation.md" data-placeholder="true">docs/evaluation.md</a> (v1.2.0: 1.000/1.000/1.000).</p>
+    <p class="bench-note">Methodology: release build, 1000 generated text files (~20-60 lines each, ~1 in 20 containing an injected secret), scanned with default rules. Measured elapsed wall time. Indicative local benchmark — not a controlled or cross-machine comparison. Detection quality (precision/recall/F1) is tracked separately in <a href="https://github.com/example/secret-scan/blob/main/docs/evaluation.md" data-placeholder="true">docs/evaluation.md</a> (v1.3.0: 1.000/1.000/1.000).</p>
   </div>
 </section>
 
@@ -328,6 +330,8 @@ jobs:
       <div class="faq-item"><div class="faq-q">How do I use it in CI?</div><div class="faq-a">Build the release binary and run <code>secret-scan . --git-history</code>. Exit code 0 = clean, 1 = secrets found, 2 = error.</div></div>
       <div class="faq-item"><div class="faq-q">Does it validate credentials?</div><div class="faq-a">No. secret-scan detects patterns; it does not make network calls to verify keys. Use trufflehog if you need verified validation.</div></div>
       <div class="faq-item"><div class="faq-q">What about false positives?</div><div class="faq-a">Add an allowlist via <code>.secret-scan.toml</code> (copy from <code>examples/.secret-scan.toml</code>).</div></div>
+      <div class="faq-item"><div class="faq-q">How do I suppress a single line?</div><div class="faq-a">Put <code>secret-scan:ignore</code> or <code>gitleaks:allow</code> anywhere on that line (case-insensitive). It suppresses all findings from that line in filesystem and git-history scans; suppressed count is reported to stderr.</div></div>
+      <div class="faq-item"><div class="faq-q">How do I exclude files or folders?</div><div class="faq-a">Add <code>exclude = ["vendor/", ".min.js"]</code> to <code>.secret-scan.toml</code>. Entries are case-sensitive substrings matched against the normalized relative file path. Filesystem scan only; git-history mode has no per-file paths.</div></div>
       <div class="faq-item"><div class="faq-q">How do I adopt secret-scan on a legacy repo?</div><div class="faq-a">Generate a baseline with <code>secret-scan . --write-baseline .secret-scan.baseline.json</code>, commit it, then run <code>secret-scan . --baseline .secret-scan.baseline.json</code> in CI. Only new secrets fail. Changed or moved secrets count as new - rotate them.</div></div>
     </div>
   </div>

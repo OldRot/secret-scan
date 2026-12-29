@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $ProjectRoot
 
-$Version = "1.2.0"
+$Version = "1.3.0"
 $ArtifactName = "secret-scan-v$Version-windows-x64.zip"
 $DistDir = Join-Path $ProjectRoot "dist"
 $StageDir = Join-Path $env:TEMP "secret-scan-stage-$Version"
