@@ -1,0 +1,41 @@
+   Compiling secret-scan v0.2.0 (C:\Users\balta\Desktop\Orkestrasyon Merkezi\projeler\secret-scan)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.25s
+     Running unittests src\lib.rs (target\debug\build\secret-scan/073e3ccf32b16ea9\out\secret_scan-073e3ccf32b16ea9.exe)
+
+running 12 tests
+test tests::parse_allowlist_toml ... ok
+test tests::detects_google_api_key ... ok
+test tests::allowlist_filters_file ... ok
+test tests::detects_jwt ... ok
+test tests::allowlist_filters_snippet ... ok
+test tests::detects_slack_token ... ok
+test tests::detects_slack_variants ... ok
+test tests::detects_stripe_key ... ok
+test tests::detects_heroku_api_key ... ok
+test tests::scan_text_detects_password ... ok
+test tests::parse_allowlist_json ... ok
+test tests::walk_dir_parallel_sorted ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src\main.rs (target\debug\build\secret-scan/81ff0538fcbec14e\out\secret_scan-81ff0538fcbec14e.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\integration.rs (target\debug\build\secret-scan/02d3e9f92dfc345d\out\integration-02d3e9f92dfc345d.exe)
+
+running 3 tests
+test scan_dir_with_secret_finds ... ok
+test clean_dir_no_findings ... ok
+test allowlist_filters_dir ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests secret_scan
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

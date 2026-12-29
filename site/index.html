@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>secret-scan — Fast Rust secret scanner for code &amp; git history</title>
+<meta name="description" content="secret-scan is a fast, single-binary, offline-friendly secret/credential scanner for codebases and git history. Built in Rust. CI-ready exit codes.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="logo" href="#"><span class="logo-mark">S</span> secret-scan</a>
+    <button class="nav-toggle" aria-label="Toggle menu">☰</button>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#compare">Compare</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a class="nav-cta" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.0.0-rc.1</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow"><span class="dot"></span> v1.0.0-rc.1 · MIT · Rust</span>
+      <h1>Find leaked secrets before they ship.<span class="accent"> Fast.</span></h1>
+      <p class="hero-sub">A single Rust binary that scans your codebase and git history for AWS keys, GitHub tokens, OpenAI keys, private keys and more. Offline, parallel, CI-ready. No Python, no Node, no cloud account.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get v1.0.0-rc.1</a>
+        <a class="btn btn-secondary" href="#benchmarks">See benchmarks</a>
+      </div>
+      <div class="install-box">
+        <code id="install-cmd">cargo install secret-scan</code>
+        <button class="copy-btn" data-copy="cargo install secret-scan">Copy</button>
+      </div>
+      <p class="placeholder-note">GitHub release link is a placeholder (<code>https://github.com/example/secret-scan/releases</code>) — replace with your real repo before publishing.</p>
+    </div>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="terminal-title">secret-scan demo</span>
+      </div>
+      <div class="terminal-body" id="terminal-body"></div>
+    </div>
+  </div>
+</header>
+
+<section id="problem">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow-sm">The problem</div>
+      <h2>Secrets leak. Pipelines don't catch them.</h2>
+      <p>A committed AWS key or GitHub PAT is a breach waiting to happen. Most teams find out after the fact. secret-scan makes the check a 100-millisecond gate.</p>
+    </div>
+    <div class="problem-grid">
+      <div class="card reveal"><div class="icon">!</div><h3>Committed by accident</h3><p>Keys slip into commits, .env files, and examples. One push is enough.</p></div>
+      <div class="card reveal"><div class="icon">!</div><h3>Hidden in history</h3><p>Deleting a file doesn't remove the secret from git log. Attackers read history.</p></div>
+      <div class="card reveal"><div class="icon">!</div><h3>Heavy tooling</h3><p>Python/Node scanners with cloud accounts slow CI and break air-gapped builds.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow-sm">Features</div>
+      <h2>Everything you need, nothing you don't.</h2>
+      <p>One binary. No runtime. No config required to start.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feat reveal"><div class="icon">🦀</div><h3>Rust single binary</h3><p>Compiled native code. Drop into any CI image or container. No GC pauses.</p></div>
+      <div class="feat reveal"><div class="icon">🔒</div><h3>Offline by default</h3><p>No network calls, no telemetry, no cloud account. Works air-gapped.</p></div>
+      <div class="feat reveal"><div class="icon">⚡</div><h3>Parallel scan</h3><p>Recursive directory walk with sensible skips (.git, target, node_modules, binaries).</p></div>
+      <div class="feat reveal"><div class="icon">📜</div><h3>Git history</h3><p><code>--git-history</code> scans <code>git log -p --all</code> for secrets removed later.</p></div>
+      <div class="feat reveal"><div class="icon">✅</div><h3>Allowlist</h3><p>Optional <code>.secret-scan.toml</code> to suppress known false positives.</p></div>
+      <div class="feat reveal"><div class="icon">📊</div><h3>SARIF output</h3><p><code>--sarif</code> emits SARIF 2.1.0 for GitHub code scanning integration.</p></div>
+      <div class="feat reveal"><div class="icon">🚪</div><h3>CI-ready exit codes</h3><p>0 = clean, 1 = secrets found, 2 = error. Plus <code>--json</code> for parsing.</p></div>
+      <div class="feat reveal"><div class="icon">🧩</div><h3>Config override</h3><p><code>--config &lt;path&gt;</code> to point at any policy file.</p></div>
+      <div class="feat reveal"><div class="icon">🎯</div><h3>Built-in rules</h3><p>AWS, GitHub PAT, OpenAI, private keys, Slack, Stripe, Google API, JWT, Heroku, keyword assignments.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="benchmarks">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow-sm">Performance</div>
+      <h2>Thousands of files in milliseconds.</h2>
+      <p>Indicative local benchmark on a single machine. Your numbers will vary.</p>
+    </div>
+    <div class="bench-row">
+      <div class="stat reveal"><div class="num">1,000</div><div class="lbl">generated test files</div></div>
+      <div class="stat reveal"><div class="num">~174ms</div><div class="lbl">elapsed scan time</div></div>
+      <div class="stat reveal"><div class="num">42</div><div class="lbl">findings detected</div></div>
+      <div class="stat reveal"><div class="num">1</div><div class="lbl">binary, zero deps</div></div>
+    </div>
+    <p class="bench-note">Methodology: release build, 1000 generated text files (~20-60 lines each, ~1 in 20 containing an injected secret), scanned with default rules. Measured elapsed wall time. Indicative local benchmark — not a controlled or cross-machine comparison.</p>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow-sm">Comparison</div>
+      <h2>secret-scan vs gitleaks / trufflehog / detect-secrets</h2>
+      <p>Honest trade-offs. Pick the tool that fits your pipeline.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Capability</th><th>secret-scan</th><th>gitleaks</th><th>trufflehog</th><th>detect-secrets</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Single binary, no runtime</td><td class="check">✓</td><td class="check">✓</td><td class="cross">✗ (Go binary, heavier)</td><td class="cross">✗ (Python)</td></tr>
+          <tr><td>Offline / air-gapped</td><td class="check">✓</td><td class="check">✓</td><td class="cross">partial</td><td class="check">✓</td></tr>
+          <tr><td>Git history scan</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="cross">limited</td></tr>
+          <tr><td>SARIF output</td><td class="check">✓</td><td class="check">✓</td><td class="cross">✗</td><td class="cross">✗</td></tr>
+          <tr><td>CI exit codes</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Verified credential validation</td><td class="cross">✗</td><td class="cross">✗</td><td class="check">✓</td><td class="cross">✗</td></tr>
+          <tr><td>Entropy checks</td><td class="cross">✗</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Broader rule set</td><td class="cross">focused</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+          <tr><td>Managed dashboard / SaaS</td><td class="cross">coming soon</td><td class="cross">✗</td><td class="check">✓</td><td class="cross">✗</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="bench-note">gitleaks and trufflehog offer broader rule sets, entropy checks, verified credential validation, and SaaS integrations. secret-scan focuses on speed, simplicity, and offline use.</p>
+  </div>
+</section>
+
+<section id="ci">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow-sm">CI integration</div>
+      <h2>Drop in. Gate the pipeline.</h2>
+      <p>Copy a snippet. Run on push and pull request.</p>
+    </div>
+    <div class="tabs" data-tab-group="ci">
+      <button class="tab active" data-tab-group="ci" data-tab="gha">GitHub Actions</button>
+      <button class="tab" data-tab-group="ci" data-tab="precommit">pre-commit</button>
+      <button class="tab" data-tab-group="ci" data-tab="gitlab">GitLab CI</button>
+    </div>
+    <div data-panel-group="ci">
+      <div class="tabpanel active" data-panel="gha">
+        <div class="codeblock">
+          <button class="copy-btn" data-copy="name: secret-scan
+on: [push, pull_request]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - run: ./target/release/secret-scan . --git-history">Copy</button>
+<pre>name: secret-scan
+on: [push, pull_request]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - run: ./target/release/secret-scan . --git-history</pre>
+        </div>
+      </div>
+      <div class="tabpanel" data-panel="precommit">
+        <div class="codeblock">
+          <button class="copy-btn" data-copy="repos:
+  - repo: local
+    hooks:
+      - id: secret-scan
+        name: secret-scan
+        entry: secret-scan
+        language: system
+        types: [text]
+        pass_filenames: false
+        args: ['.']">Copy</button>
+<pre>repos:
+  - repo: local
+    hooks:
+      - id: secret-scan
+        name: secret-scan
+        entry: secret-scan
+        language: system
+        types: [text]
+        pass_filenames: false
+        args: ['.']</pre>
+        </div>
+      </div>
+      <div class="tabpanel" data-panel="gitlab">
+        <div class="codeblock">
+          <button class="copy-btn" data-copy="secret_scan:
+  image: rust:latest
+  script:
+    - cargo build --release
+    - ./target/release/secret-scan . --git-history">Copy</button>
+<pre>secret_scan:
+  image: rust:latest
+  script:
+    - cargo build --release
+    - ./target/release/secret-scan . --git-history</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow-sm">Pricing</div>
+      <h2>Free core. Paid team layer coming.</h2>
+      <p>Open-source scanner stays free and offline. Pro tiers are on the roadmap.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card reveal">
+        <div class="tier">Free</div>
+        <div class="price">$0</div>
+        <div class="limits">1 user · 3 repos · manual scans</div>
+        <ul>
+          <li>CLI + GitHub Action</li>
+          <li>Local allowlist</li>
+          <li>Offline scanning</li>
+        </ul>
+        <a class="btn btn-secondary cta" href="https://github.com/example/secret-scan/releases" data-placeholder="true">Get started</a>
+      </div>
+      <div class="price-card reveal">
+        <div class="tier">Team <span class="badge">coming soon</span></div>
+        <div class="price">$29<span>/mo</span></div>
+        <div class="limits">10 users · 25 repos · 1k scans/mo</div>
+        <ul>
+          <li>Dashboard</li>
+          <li>Policy sync</li>
+          <li>Audit log (30 days)</li>
+          <li>Allowlist sync</li>
+          <li>Email support</li>
+        </ul>
+        <a class="btn btn-secondary cta" href="#waitlist">Join waitlist</a>
+      </div>
+      <div class="price-card featured reveal">
+        <div class="tier">Business <span class="badge">coming soon</span></div>
+        <div class="price">$99<span>/mo</span></div>
+        <div class="limits">50 users · unlimited repos · 10k scans/mo</div>
+        <ul>
+          <li>Everything in Team</li>
+          <li>SSO (OIDC)</li>
+          <li>Priority support</li>
+          <li>90-day audit retention</li>
+        </ul>
+        <a class="btn btn-primary cta" href="#waitlist">Join waitlist</a>
+      </div>
+      <div class="price-card reveal">
+        <div class="tier">Enterprise <span class="badge">coming soon</span></div>
+        <div class="price">Custom</div>
+        <div class="limits">Unlimited</div>
+        <ul>
+          <li>On-prem deployment</li>
+          <li>SLA</li>
+          <li>Custom rules</li>
+          <li>Dedicated support</li>
+        </ul>
+        <a class="btn btn-secondary cta" href="#waitlist">Contact</a>
+      </div>
+    </div>
+    <p class="bench-note">Pro tiers are planned, not yet available. The open-source CLI is fully usable today.</p>
+  </div>
+</section>
+
+<section id="waitlist">
+  <div class="container" style="max-width:640px;text-align:center;">
+    <div class="section-head">
+      <div class="eyebrow-sm">Waitlist</div>
+      <h2>Get notified when Pro ships.</h2>
+      <p>We won't spam. One email when the team tier is ready.</p>
+    </div>
+    <form onsubmit="event.preventDefault(); alert('Thanks — waitlist signup is a placeholder. Wire to your backend or mailing list.');" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+      <input type="email" required placeholder="you@company.com" style="padding:12px 16px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--fg);min-width:260px;">
+      <button class="btn btn-primary" type="submit">Join waitlist</button>
+    </form>
+    <p class="bench-note">Placeholder form — no backend connected.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="container">
+    <div class="section-head">
+      <div class="eyebrow-sm">FAQ</div>
+      <h2>Questions, answered.</h2>
+    </div>
+    <div class="faq">
+      <div class="faq-item"><div class="faq-q">Is secret-scan free?</div><div class="faq-a">Yes. The CLI is MIT-licensed and free to use, including in CI. Pro tiers add a hosted dashboard and team features and are coming later.</div></div>
+      <div class="faq-item"><div class="faq-q">Does it phone home?</div><div class="faq-a">No. No network calls, no telemetry, no cloud account. It runs fully offline.</div></div>
+      <div class="faq-item"><div class="faq-q">What does it detect?</div><div class="faq-a">AWS access keys, GitHub PATs, OpenAI-style keys, private key headers, Slack tokens, Stripe keys, Google API keys, JWTs, Heroku API keys, and keyword assignments (password, secret, api_key, access_token, ...).</div></div>
+      <div class="faq-item"><div class="faq-q">How do I use it in CI?</div><div class="faq-a">Build the release binary and run <code>secret-scan . --git-history</code>. Exit code 0 = clean, 1 = secrets found, 2 = error.</div></div>
+      <div class="faq-item"><div class="faq-q">Does it validate credentials?</div><div class="faq-a">No. secret-scan detects patterns; it does not make network calls to verify keys. Use trufflehog if you need verified validation.</div></div>
+      <div class="faq-item"><div class="faq-q">What about false positives?</div><div class="faq-a">Add an allowlist via <code>.secret-scan.toml</code> (copy from <code>examples/.secret-scan.toml</code>).</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="logo"><span class="logo-mark">S</span> secret-scan</div>
+        <p style="color:var(--fg-dim);font-size:13px;margin-top:10px;">Fast Rust secret scanner for codebases and git history.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="#features">Features</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#pricing">Pricing</a>
+      </div>
+      <div>
+        <h4>Resources</h4>
+        <a href="https://github.com/example/secret-scan" data-placeholder="true">GitHub</a>
+        <a href="https://github.com/example/secret-scan/blob/main/docs/usage.md" data-placeholder="true">Docs</a>
+        <a href="https://github.com/example/secret-scan/releases" data-placeholder="true">Releases</a>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <a href="#">MIT License</a>
+        <a href="#">Privacy</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 secret-scan. MIT License.</span>
+      <span>GitHub links are placeholders — replace before publishing.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

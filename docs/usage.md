@@ -20,12 +20,14 @@ cargo install --path .
 ## Basic usage
 
 ```bash
-secret-scan [PATH] [--json] [--git-history]
+secret-scan [PATH] [--json] [--sarif] [--git-history] [--config <path>]
 ```
 
 - `PATH` defaults to the current directory.
 - `--json` outputs machine-readable JSON.
+- `--sarif` outputs SARIF 2.1.0 JSON to stdout.
 - `--git-history` also scans `git log -p --all`.
+- `--config <path>` overrides config location (default auto-detects `.secret-scan.toml`).
 - `-h` / `--help` prints help.
 
 ### Examples
@@ -106,7 +108,14 @@ secret_scan:
 - GitHub personal access tokens (`ghp_...`)
 - OpenAI-style keys (`sk-...`)
 - Private key headers
+- Slack tokens (`xoxb-`, `xoxp-`, `xoxa-`)
+- Stripe keys (`sk_live_`, `pk_live_`, `rk_live_`)
+- Google API keys (`AIza...`)
+- JWTs (`eyJ...`)
+- Heroku API keys
 - Keyword assignments (`password`, `secret`, `api_key`, `access_token`, ...)
+- High-entropy tokens on suspicious lines (`high-entropy`)
+- Custom rules via `[rules.<name>]` in `.secret-scan.toml`
 
 ## JSON output format
 
