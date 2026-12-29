@@ -69,3 +69,30 @@ fn custom_rule_integration() {
     assert!(!findings.is_empty(), "expected custom finding");
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn exclude_filters_files() {
+    let dir = temp_dir("exclude");
+    fs::write(dir.join(".secret-scan.toml"), "exclude = [\"vendor/\", \"dist/\"]\n").unwrap();
+    fs::create_dir_all(dir.join("vendor")).unwrap();
+    fs::write(dir.join("vendor").join("a.txt"), "password = hunter2secret\n").unwrap();
+    fs::write(dir.join("a.txt"), "password = hunter2secret\n").unwrap();
+    let cfg = load_config(&dir);
+    let mut findings = Vec::new();
+    walk_dir_with_config(&dir, &mut findings, &cfg);
+    assert_eq!(findings.len(), 1, "expected 1 finding, got {:?}", findings);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn exclude_nested_subdir_semantics() {
+    let dir = temp_dir("exclude2");
+    fs::write(dir.join(".secret-scan.toml"), "exclude = [\".min.js\"]\n").unwrap();
+    fs::write(dir.join("app.min.js"), "password = hunter2secret\n").unwrap();
+    fs::write(dir.join("app.js"), "password = hunter2secret\n").unwrap();
+    let cfg = load_config(&dir);
+    let mut findings = Vec::new();
+    walk_dir_with_config(&dir, &mut findings, &cfg);
+    assert_eq!(findings.len(), 1, "expected 1 finding, got {:?}", findings);
+    let _ = fs::remove_dir_all(&dir);
+}

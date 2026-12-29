@@ -70,17 +70,18 @@ fn main() {
         path.parent().map(load_config).unwrap_or_default()
     };
     let mut findings = Vec::new();
+    let mut inline_ignored = 0usize;
     if path.is_dir() {
-        walk_dir_with_config(&path, &mut findings, &config);
+        inline_ignored += walk_dir_with_config(&path, &mut findings, &config);
         if git_history {
-            scan_git_history(&path, &mut findings, &config.allowlist);
+            inline_ignored += scan_git_history(&path, &mut findings, &config.allowlist);
         }
     } else if path.is_file() {
         let mut buf = Vec::new();
         if fs::File::open(&path).and_then(|mut f| f.read_to_end(&mut buf)).is_ok() {
             if let Ok(text) = String::from_utf8(buf) {
                 let src = path.display().to_string().replace('\\', "/");
-                scan_text_with_config(&text, &src, &mut findings, &config);
+                inline_ignored += scan_text_with_config(&text, &src, &mut findings, &config);
             }
         }
     } else {
@@ -94,13 +95,16 @@ fn main() {
             eprintln!("Error: {}", e);
             std::process::exit(2);
         }
+        if inline_ignored > 0 {
+            eprintln!("Inline-ignored findings: {}", inline_ignored);
+        }
         eprintln!("Wrote baseline with {} entries to {}", findings.len(), wb.display());
         std::process::exit(0);
     }
 
     // baseline suppression
-    let mut suppressed = 0usize;
     let mut new_findings = findings;
+    let mut suppressed = 0usize;
     if let Some(bp) = &baseline_path {
         let baseline = match load_baseline(bp) {
             Ok(b) => b,
@@ -116,7 +120,11 @@ fn main() {
             eprintln!("Baseline: {} known findings suppressed", suppressed);
         }
     }
+    let _ = suppressed;
 
+    if inline_ignored > 0 {
+        eprintln!("Inline-ignored findings: {}", inline_ignored);
+    }
     if sarif {
         print_sarif(&new_findings);
     } else {

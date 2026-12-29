@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.3.0] - 2026-12-29
+
+### Features
+- Inline suppression: lines containing `secret-scan:ignore` or `gitleaks:allow` (case-insensitive ASCII) suppress all findings from that line in filesystem and git-history scans; suppressed count reported to stderr as `Inline-ignored findings: N`.
+- Config `exclude = [...]`: case-sensitive substring filters against file paths (filesystem scan only); simple, no globbing ambiguity.
+
+### Notes
+- Excluded files produce no findings.
+- Baseline matching unaffected.
+
 ## [1.2.0] - 2026-12-29
 
 ### Features

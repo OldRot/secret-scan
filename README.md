@@ -92,7 +92,7 @@ secret-scan . --sarif > results.sarif
   "version": "2.1.0",
   "runs": [
     {
-      "tool": { "driver": { "name": "secret-scan", "version": "1.2.0" } },
+      "tool": { "driver": { "name": "secret-scan", "version": "1.3.0" } },
       "results": [
         {
           "ruleId": "password",
@@ -130,6 +130,8 @@ secret-scan . --sarif > results.sarif
 - Keyword assignments (`password`, `secret`, `api_key`, `access_token`, ...)
 - High-entropy tokens on suspicious lines (`high-entropy`)
 - Custom rules via `[rules.<name>]` in `.secret-scan.toml`
+- Inline suppression via `secret-scan:ignore` / `gitleaks:allow` comments
+- Path excludes via `exclude = [...]` in config (filesystem scan only)
 
 ## Benchmark
 

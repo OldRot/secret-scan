@@ -91,24 +91,38 @@ pub struct CustomRule {
 pub struct ScanConfig {
     pub allowlist: Vec<String>,
     pub custom_rules: Vec<CustomRule>,
+    pub exclude: Vec<String>,
 }
 
-pub fn scan_text(text: &str, source: &str, findings: &mut Vec<Finding>, allowlist: &[String]) {
-    let cfg = ScanConfig { allowlist: allowlist.to_vec(), custom_rules: Vec::new() };
-    scan_text_with_config(text, source, findings, &cfg);
+pub fn scan_text(text: &str, source: &str, findings: &mut Vec<Finding>, allowlist: &[String]) -> usize {
+    let cfg = ScanConfig { allowlist: allowlist.to_vec(), custom_rules: Vec::new(), exclude: Vec::new() };
+    scan_text_with_config(text, source, findings, &cfg)
 }
 
-pub fn scan_text_with_rules(text: &str, source: &str, findings: &mut Vec<Finding>, allowlist: &[String], custom_rules: &[CustomRule]) {
-    let cfg = ScanConfig { allowlist: allowlist.to_vec(), custom_rules: custom_rules.to_vec() };
-    scan_text_with_config(text, source, findings, &cfg);
+pub fn scan_text_with_rules(text: &str, source: &str, findings: &mut Vec<Finding>, allowlist: &[String], custom_rules: &[CustomRule]) -> usize {
+    let cfg = ScanConfig { allowlist: allowlist.to_vec(), custom_rules: custom_rules.to_vec(), exclude: Vec::new() };
+    scan_text_with_config(text, source, findings, &cfg)
 }
 
-pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Finding>, config: &ScanConfig) {
+pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Finding>, config: &ScanConfig) -> usize {
     let allowlist = &config.allowlist;
     let custom_rules = &config.custom_rules;
     let mut local: Vec<Finding> = Vec::new();
+    let mut inline_suppressed: usize = 0;
     for (i, line) in text.lines().enumerate() {
         let ln = i + 1;
+        let ignored = line.to_ascii_lowercase().contains("secret-scan:ignore")
+            || line.to_ascii_lowercase().contains("gitleaks:allow");
+        // helper closure to record a finding (suppressed when line is ignored)
+        macro_rules! push_finding {
+            ($f:expr) => {
+                if ignored {
+                    inline_suppressed += 1;
+                } else {
+                    local.push($f);
+                }
+            };
+        }
         // Rule 1: AWS access key
         if let Some(idx) = line.find("AKIA") {
             let rest = &line[idx..];
@@ -117,7 +131,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                 if is_alnum(c) { n += 1; } else { break; }
             }
             if n >= 16 {
-                local.push(Finding { file: source.to_string(), line: ln, rule: "aws-access-key".into(), snippet: trim_snippet(line) });
+                push_finding!(Finding { file: source.to_string(), line: ln, rule: "aws-access-key".into(), snippet: trim_snippet(line) });
                 continue;
             }
         }
@@ -130,7 +144,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                     if is_alnum(c) { n += 1; } else { break; }
                 }
                 if n >= 36 {
-                    local.push(Finding { file: source.to_string(), line: ln, rule: "github-pat".into(), snippet: trim_snippet(line) });
+                    push_finding!(Finding { file: source.to_string(), line: ln, rule: "github-pat".into(), snippet: trim_snippet(line) });
                     continue;
                 }
             }
@@ -144,14 +158,14 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                     if is_alnum(c) || c == '-' { n += 1; } else { break; }
                 }
                 if n >= 20 {
-                    local.push(Finding { file: source.to_string(), line: ln, rule: "openai-key".into(), snippet: trim_snippet(line) });
+                    push_finding!(Finding { file: source.to_string(), line: ln, rule: "openai-key".into(), snippet: trim_snippet(line) });
                     continue;
                 }
             }
         }
         // Rule 4: Private key header
         if line.contains("-----BEGIN") && line.contains("PRIVATE KEY-----") {
-            local.push(Finding { file: source.to_string(), line: ln, rule: "private-key".into(), snippet: trim_snippet(line) });
+            push_finding!(Finding { file: source.to_string(), line: ln, rule: "private-key".into(), snippet: trim_snippet(line) });
             continue;
         }
         // Rule: Slack token (xoxb-/xoxp-/xoxa-)
@@ -171,7 +185,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                 }
             }
             if matched {
-                local.push(Finding { file: source.to_string(), line: ln, rule: "slack-token".into(), snippet: trim_snippet(line) });
+                push_finding!(Finding { file: source.to_string(), line: ln, rule: "slack-token".into(), snippet: trim_snippet(line) });
                 continue;
             }
         }
@@ -192,7 +206,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                 }
             }
             if matched {
-                local.push(Finding { file: source.to_string(), line: ln, rule: "stripe-key".into(), snippet: trim_snippet(line) });
+                push_finding!(Finding { file: source.to_string(), line: ln, rule: "stripe-key".into(), snippet: trim_snippet(line) });
                 continue;
             }
         }
@@ -204,7 +218,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                 if c.is_alphanumeric() || c == '_' || c == '-' { n += 1; } else { break; }
             }
             if n >= 39 {
-                local.push(Finding { file: source.to_string(), line: ln, rule: "google-api-key".into(), snippet: trim_snippet(line) });
+                push_finding!(Finding { file: source.to_string(), line: ln, rule: "google-api-key".into(), snippet: trim_snippet(line) });
                 continue;
             }
         }
@@ -213,7 +227,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
             let rest = &line[idx..];
             let token: String = rest.chars().take_while(|c| !c.is_whitespace()).collect();
             if token.len() >= 20 && token.matches('.').count() >= 2 {
-                local.push(Finding { file: source.to_string(), line: ln, rule: "jwt".into(), snippet: trim_snippet(line) });
+                push_finding!(Finding { file: source.to_string(), line: ln, rule: "jwt".into(), snippet: trim_snippet(line) });
                 continue;
             }
         }
@@ -221,7 +235,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
         {
             let lower = line.to_lowercase();
             if lower.contains("heroku") && contains_uuid(line) {
-                local.push(Finding { file: source.to_string(), line: ln, rule: "heroku-api-key".into(), snippet: trim_snippet(line) });
+                push_finding!(Finding { file: source.to_string(), line: ln, rule: "heroku-api-key".into(), snippet: trim_snippet(line) });
                 continue;
             }
         }
@@ -236,7 +250,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                     if trimmed.starts_with('=') || trimmed.starts_with(':') {
                         let val = trimmed.trim_start_matches(|c: char| c == '=' || c == ':' || c.is_whitespace());
                         if !val.is_empty() && val.len() >= 4 && !is_placeholder_value(val) {
-                            local.push(Finding { file: source.to_string(), line: ln, rule: format!("keyword-{}", kw), snippet: trim_snippet(line) });
+                            push_finding!(Finding { file: source.to_string(), line: ln, rule: format!("keyword-{}", kw), snippet: trim_snippet(line) });
                             keyword_matched = true;
                             break;
                         }
@@ -270,7 +284,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                     // exclude placeholders
                     if is_placeholder_value(r) { continue; }
                     if shannon_entropy(r) >= 4.2 {
-                        local.push(Finding { file: source.to_string(), line: ln, rule: "high-entropy".into(), snippet: trim_snippet(line) });
+                        push_finding!(Finding { file: source.to_string(), line: ln, rule: "high-entropy".into(), snippet: trim_snippet(line) });
                         break;
                     }
                 }
@@ -306,7 +320,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
                 }
             }
             if matched {
-                local.push(Finding { file: source.to_string(), line: ln, rule: cr.name.clone(), snippet: trim_snippet(line) });
+                push_finding!(Finding { file: source.to_string(), line: ln, rule: cr.name.clone(), snippet: trim_snippet(line) });
                 break;
             }
         }
@@ -316,6 +330,7 @@ pub fn scan_text_with_config(text: &str, source: &str, findings: &mut Vec<Findin
             findings.push(f);
         }
     }
+    inline_suppressed
 }
 
 fn collect_files(dir: &Path) -> Vec<std::path::PathBuf> {
@@ -345,14 +360,14 @@ fn collect_files(dir: &Path) -> Vec<std::path::PathBuf> {
     out
 }
 
-pub fn walk_dir(dir: &Path, findings: &mut Vec<Finding>, allowlist: &[String]) {
-    let cfg = ScanConfig { allowlist: allowlist.to_vec(), custom_rules: Vec::new() };
-    walk_dir_with_config(dir, findings, &cfg);
+pub fn walk_dir(dir: &Path, findings: &mut Vec<Finding>, allowlist: &[String]) -> usize {
+    let cfg = ScanConfig { allowlist: allowlist.to_vec(), custom_rules: Vec::new(), exclude: Vec::new() };
+    walk_dir_with_config(dir, findings, &cfg)
 }
 
-pub fn walk_dir_with_config(dir: &Path, findings: &mut Vec<Finding>, config: &ScanConfig) {
+pub fn walk_dir_with_config(dir: &Path, findings: &mut Vec<Finding>, config: &ScanConfig) -> usize {
     let files = collect_files(dir);
-    if files.is_empty() { return; }
+    if files.is_empty() { return 0; }
     let n_threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(files.len()).max(1);
     let chunk_size = (files.len() + n_threads - 1) / n_threads;
     let config = config.clone();
@@ -365,36 +380,45 @@ pub fn walk_dir_with_config(dir: &Path, findings: &mut Vec<Finding>, config: &Sc
         let cfg = config.clone();
         handles.push(std::thread::spawn(move || {
             let mut local = Vec::new();
+            let mut count = 0usize;
             for (path, src) in chunk {
+                // exclude filter (substring against normalized relative path)
+                if cfg.exclude.iter().any(|e| !e.is_empty() && src.contains(e)) {
+                    continue;
+                }
                 let mut buf = Vec::new();
                 if fs::File::open(&path).and_then(|mut f| f.read_to_end(&mut buf)).is_ok() {
                     if buf.contains(&0) { continue; }
                     if let Ok(text) = String::from_utf8(buf) {
-                        scan_text_with_config(&text, &src, &mut local, &cfg);
+                        count += scan_text_with_config(&text, &src, &mut local, &cfg);
                     }
                 }
             }
-            local
+            (local, count)
         }));
     }
+    let mut total = 0usize;
     for h in handles {
-        if let Ok(mut res) = h.join() {
+        if let Ok((mut res, c)) = h.join() {
             findings.append(&mut res);
+            total += c;
         }
     }
     findings.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
+    total
 }
 
-pub fn scan_git_history(repo: &Path, findings: &mut Vec<Finding>, allowlist: &[String]) {
+pub fn scan_git_history(repo: &Path, findings: &mut Vec<Finding>, allowlist: &[String]) -> usize {
     let out = Command::new("git")
         .args(["-C", repo.to_str().unwrap_or("."), "log", "-p", "--all", "--no-color"])
         .output();
     if let Ok(o) = out {
         if o.status.success() {
             let text = String::from_utf8_lossy(&o.stdout);
-            scan_text(&text, "git-history", findings, allowlist);
+            return scan_text(&text, "git-history", findings, allowlist);
         }
     }
+    0
 }
 
 pub fn scan_path(path: &Path) -> Vec<Finding> {
@@ -407,10 +431,13 @@ pub fn scan_path(path: &Path) -> Vec<Finding> {
     if path.is_dir() {
         walk_dir_with_config(path, &mut findings, &config);
     } else if path.is_file() {
-        let mut buf = Vec::new();
-        if fs::File::open(path).and_then(|mut f| f.read_to_end(&mut buf)).is_ok() {
-            if let Ok(text) = String::from_utf8(buf) {
-                scan_text_with_config(&text, &path.display().to_string(), &mut findings, &config);
+        let src = path.display().to_string().replace('\\', "/");
+        if !config.exclude.iter().any(|e| !e.is_empty() && src.contains(e)) {
+            let mut buf = Vec::new();
+            if fs::File::open(path).and_then(|mut f| f.read_to_end(&mut buf)).is_ok() {
+                if let Ok(text) = String::from_utf8(buf) {
+                    scan_text_with_config(&text, &src, &mut findings, &config);
+                }
             }
         }
     }
@@ -469,7 +496,43 @@ pub fn parse_config(content: &str) -> ScanConfig {
     ScanConfig {
         allowlist: parse_allowlist(content),
         custom_rules: parse_custom_rules(content),
+        exclude: parse_exclude(content),
     }
+}
+
+pub fn parse_exclude(content: &str) -> Vec<String> {
+    // find an "exclude" key then extract the following bracketed string array
+    if let Some(idx) = content.find("exclude") {
+        let rest = &content[idx..];
+        if let Some(bracket_rel) = rest.find('[') {
+            let start = idx + bracket_rel + 1;
+            if let Some(end_rel) = content[start..].find(']') {
+                let inner = &content[start..start + end_rel];
+                let bytes = inner.as_bytes();
+                let mut out = Vec::new();
+                let mut i = 0;
+                while i < bytes.len() {
+                    if bytes[i] == b'"' || bytes[i] == b'\'' {
+                        let q = bytes[i];
+                        let mut j = i + 1;
+                        while j < bytes.len() && bytes[j] != q { j += 1; }
+                        if j < bytes.len() {
+                            if let Ok(s) = std::str::from_utf8(&bytes[i+1..j]) {
+                                out.push(s.to_string());
+                            }
+                            i = j + 1;
+                            continue;
+                        }
+                    }
+                    i += 1;
+                }
+                if !out.is_empty() {
+                    return out;
+                }
+            }
+        }
+    }
+    Vec::new()
 }
 
 pub fn load_config(root: &Path) -> ScanConfig {
@@ -609,7 +672,7 @@ pub fn print_sarif(findings: &[Finding]) {
     println!("  \"version\": \"2.1.0\",");
     println!("  \"runs\": [");
     println!("    {{");
-    println!("      \"tool\": {{\"driver\": {{\"name\": \"secret-scan\", \"version\": \"1.1.0\", \"informationUri\": \"https://github.com/example/secret-scan\"}}}},");
+    println!("      \"tool\": {{\"driver\": {{\"name\": \"secret-scan\", \"version\": \"1.3.0\", \"informationUri\": \"https://github.com/example/secret-scan\"}}}},");
     println!("      \"results\": [");
     for (i, f) in findings.iter().enumerate() {
         let comma = if i + 1 < findings.len() { "," } else { "" };
@@ -1071,6 +1134,63 @@ mod tests {
         assert!(kept.is_empty());
         assert_eq!(sup, 1);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn inline_ignore_suppresses_keyword() {
+        let mut f = Vec::new();
+        scan_text("password = hunter2secret # secret-scan:ignore", "t.txt", &mut f, &[]);
+        assert!(f.is_empty(), "expected suppressed, got {:?}", f);
+    }
+
+    #[test]
+    fn inline_ignore_gitleaks_allow_alias() {
+        let mut f = Vec::new();
+        scan_text("password = hunter2secret # gitleaks:allow", "t.txt", &mut f, &[]);
+        assert!(f.is_empty(), "expected suppressed, got {:?}", f);
+    }
+
+    #[test]
+    fn inline_ignore_case_insensitive() {
+        let mut f = Vec::new();
+        scan_text("password = hunter2secret # SECRET-SCAN:IGNORE", "t.txt", &mut f, &[]);
+        assert!(f.is_empty(), "expected suppressed, got {:?}", f);
+    }
+
+    #[test]
+    fn inline_ignore_suppresses_entropy() {
+        let mut f = Vec::new();
+        let line = "token = \"aB3dEf7hIjKlMnOpQrStUvWxYz012345\" # secret-scan:ignore";
+        scan_text(line, "t.txt", &mut f, &[]);
+        assert!(f.is_empty(), "expected suppressed, got {:?}", f);
+    }
+
+    #[test]
+    fn text_without_marker_unaffected() {
+        let mut f = Vec::new();
+        scan_text("password = hunter2secret", "t.txt", &mut f, &[]);
+        assert!(!f.is_empty(), "expected finding");
+    }
+
+    #[test]
+    fn parse_exclude_toml() {
+        let c = "exclude = [\"vendor/\", \"*.min.js\"]\n";
+        let v = parse_exclude(c);
+        assert_eq!(v, vec!["vendor/".to_string(), "*.min.js".to_string()]);
+    }
+
+    #[test]
+    fn parse_exclude_json() {
+        let c = "{\"exclude\": [\"dist/\", \"testdata/\"]}";
+        let v = parse_exclude(c);
+        assert_eq!(v, vec!["dist/".to_string(), "testdata/".to_string()]);
+    }
+
+    #[test]
+    fn parse_config_exclude() {
+        let c = "exclude = [\"vendor/\"]\n";
+        let cfg = parse_config(c);
+        assert_eq!(cfg.exclude, vec!["vendor/".to_string()]);
     }
 
     #[test]

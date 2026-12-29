@@ -59,9 +59,34 @@ allowlist = [
 }
 ```
 
+## Excludes
+
+Optional `exclude` array: file paths (relative to scan root, normalized to forward
+slashes) are skipped entirely when any exclude entry is a case-sensitive
+substring of the path.
+
+```toml
+exclude = ["vendor/", "node_modules/", ".min.js", "dist/", "testdata/", "package-lock.json"]
+```
+
+Semantics:
+- Substring match against the file path (not regex/globs), case-sensitive.
+- `vendor/` excludes any path containing `vendor/`.
+- `.min.js` excludes minified files.
+- Applies to filesystem scan only; git-history mode scans diff text without per-file paths.
+
+### JSON form
+
+```json
+{
+  "exclude": ["vendor/", "node_modules/", ".min.js", "dist/", "testdata/"]
+}
+```
+
 ## Notes
 
 - Allowlist entries are plain substrings, not regex.
+- Exclude entries are case-sensitive substrings matched against the path.
 - Matching is case-sensitive.
 - Findings are sorted by file then line for deterministic output.
 - Baseline workflow: generate with `secret-scan . --write-baseline .secret-scan.baseline.json`, then CI with `secret-scan . --baseline .secret-scan.baseline.json`. Baseline JSON may contain secret snippets; store securely.

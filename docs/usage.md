@@ -102,6 +102,20 @@ secret_scan:
     - ./target/release/secret-scan . --git-history
 ```
 
+## Inline suppression
+
+A line containing `secret-scan:ignore` or `gitleaks:allow` (case-insensitive ASCII)
+suppresses all findings originating from that line, in both filesystem and
+git-history scans. The marker may appear anywhere on the line, typically in a
+comment:
+
+```text
+password = "hunter2secret" # secret-scan:ignore
+```
+
+Suppressed findings are counted and reported to stderr as
+`Inline-ignored findings: N`; stdout stays machine-clean for `--json`/`--sarif`.
+
 ## Detected rules
 
 - AWS access keys (`AKIA...`)
