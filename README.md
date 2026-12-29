@@ -27,7 +27,7 @@ chmod +x secret-scan   # Unix
 ./secret-scan .
 ```
 
-Release workflow tarafından üretilir: `secret-scan-linux-x64`, `secret-scan-windows-x64`, `secret-scan-macos-x64` (binary + `SHA256SUMS.txt`).
+Release assets (v1.3.0): `secret-scan` (Linux/macOS binary), `secret-scan.exe` (Windows), `secret-scan-v1.3.0-windows-x64.zip`, `SHA256SUMS.txt` (plus `README.md`, `LICENSE`, `CHANGELOG.md`).
 
 ### Docker
 
